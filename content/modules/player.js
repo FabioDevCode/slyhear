@@ -20,6 +20,7 @@ export const PlayerState = {
 
 let iframe = null;
 let currentVideoId = null;
+let pendingVideoId = null;
 let playerState = PlayerState.UNSTARTED;
 let currentTime = 0;
 let duration = 0;
@@ -61,6 +62,7 @@ function ensureIframe() {
 // Poignée de main avec l'API de l'iframe : souscription aux événements et
 // livraison de l'état initial, puis application du volume mémorisé.
 function handshake() {
+  pendingVideoId = null;
   post({ event: 'listening', id: 1, channel: 'widget' });
   post({ event: 'initialDelivery', id: 1, channel: 'widget' });
   command('setVolume', [volume]);
@@ -180,6 +182,7 @@ export function load(videoId, { autoplay = true } = {}) {
   if (!videoId) return;
   ensureIframe();
   currentVideoId = videoId;
+  pendingVideoId = videoId;
   playerState = PlayerState.UNSTARTED;
   currentTime = 0;
   duration = 0;
@@ -208,6 +211,13 @@ export function seek(seconds) {
 export function stop() {
   stopProgressTimer();
   command('stopVideo');
+  pendingVideoId = null;
+}
+
+// True tant que la vid\u00e9o demand\u00e9e n'est pas initialis\u00e9e (poign\u00e9e de main),
+// utilis\u00e9 par l'overlay pour verrouiller les interactions pendant le chargement.
+export function isLoading() {
+  return pendingVideoId !== null;
 }
 
 // Volume 0-100, mémorisé dans chrome.storage.local.

@@ -118,6 +118,8 @@ function playTrackIndex(index, { autoplay = true } = {}) {
     stopPlayback();
     return;
   }
+  // Double-clic (piste ou play) pendant un chargement : sans effet.
+  if (player.isLoading() && index === currentIndex) return;
   confirmDeleteReset();
   currentIndex = index;
   player.load(tracks[index].videoId, { autoplay });
@@ -127,7 +129,6 @@ function playTrackIndex(index, { autoplay = true } = {}) {
 
 function stopPlayback() {
   player.stop();
-  player.pause();
   currentIndex = -1;
   renderPlayerZone();
   renderPlaylist();
@@ -149,6 +150,7 @@ function playPrevious() {
 }
 
 function togglePlayPause() {
+  if (player.isLoading()) return;
   const state = player.getState();
   if (!state.videoId) {
     if (tracks.length > 0) playTrackIndex(0);
@@ -265,6 +267,8 @@ function renderPlayerZone() {
   bar.value = Math.min(state.currentTime || 0, state.duration || 0);
   bar.setAttribute('aria-label', 'Progression de la lecture');
   bar.addEventListener('change', () => {
+    // Seek ignoré pendant le chargement d'une piste (état buffering initial).
+    if (player.isLoading()) return;
     player.seek(Number(bar.value));
   });
 
@@ -480,8 +484,29 @@ export async function initOverlay(deps) {
   player = deps.player;
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && getOverlay()?.classList.contains('yta-open')) {
+    const openOverlay = getOverlay();
+    if (!openOverlay || !openOverlay.classList.contains('yta-open')) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (event.key === 'Escape') {
       setOverlayOpen(false);
+      return;
+    }
+    // Aucun raccourci quand le focus est dans un champ de saisie ou sur un
+    // élément activable (bouton, piste) : son action clavier native suffit.
+    if (target?.closest('input, textarea, select, button, [role="button"], [contenteditable="true"]')) return;
+    if (event.code === 'Space') {
+      event.preventDefault();
+      togglePlayPause();
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      playPrevious();
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      playNext();
     }
   });
 
