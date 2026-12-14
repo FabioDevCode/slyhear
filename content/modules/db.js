@@ -57,6 +57,15 @@ export async function getAllTracks() {
   }
 }
 
+export async function deleteTrack(videoId) {
+  const db = await openDb();
+  try {
+    await withStore(db, 'readwrite', (store) => store.delete(videoId));
+  } finally {
+    db.close();
+  }
+}
+
 // Enregistrement avec anti-doublons : renvoie "added" ou "duplicate".
 export async function saveTrack(track) {
   const existing = await getTrack(track.videoId);
