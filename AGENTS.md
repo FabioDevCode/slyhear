@@ -62,10 +62,11 @@ IndexedDB `yt-audio-player`, store `tracks`, clé `videoId` :
 
 Thème sombre type YouTube Music : fond noir `#0f0f0f`, accents rouge `#ff0033`, texte blanc, épuré, contrasté.
 
+- **Logo du header de l'overlay** (`yta-overlay-logo`) : une balise `<img>` de 32×32 px pointant sur `icons/icon128.png`, servie via `chrome.runtime.getURL()` ; le dossier `icons/*.png` est exposé dans `web_accessible_resources` (matches `*.youtube.com/*`) à cet effet.
 - **Iconographie : uniquement des SVG inline** (Material Symbols, famille « rounded », catalogue https://icones.js.org/). **Jamais d'emoji, jamais de police d'icônes, jamais d'icône chargée à distance** : `<svg>` inline avec `fill="currentColor"`, dimensionnés par CSS. Références approuvées : play-arrow-rounded, pause-rounded, skip-next-rounded, skip-previous-rounded, close-rounded (fermeture), delete-outline (suppression), volume-up-rounded (volume).
 - **Boutons d'icônes parfaitement ronds en toute circonstance** : dimensions fixes, `aspect-ratio: 1`, `display: inline-flex`, centrage de l'icône ; jamais ovale, y compris au survol et au changement play ↔ pause.
 - **Barres de progression et de volume style YouTube** : piste grise de fond ; portion rouge `#ff0033` par-dessus qui suit la valeur ; curseur rond rouge ; aucune régression du clic (seek / setVolume).
-- **Bouton « Fermer » de l'overlay** : texte ET bordure en gris `#808080` par défaut ; au survol, texte et bordure passent au rouge `#ff0033`.
+- **Bouton « Fermer » de l'overlay** (`yta-overlay-close`) : dimensions fixes 32×32 px ; texte ET bordure en gris `#808080` par défaut ; au survol, texte et bordure passent au rouge `#ff0033`.
 - **Icône volume** : gris `#808080` (via `color` sur le contrôle, `fill="currentColor"`).
 - **Layout responsive de l'overlay** : sur grand écran (point de rupture à choisir autour de 900-1000 px, justifié dans la PR), deux colonnes — zone player à gauche, playlist à droite ; sous le point de rupture, empilement vertical (player en haut, playlist en dessous). **Aucun scroll de page dans les deux cas** : seule la liste de la playlist scrolle (`overflow-y: auto` interne).
 - **Miniatures carrées, source 16:9** : conteneur `aspect-ratio: 1`, image `object-fit: cover`, image toujours `https://i.ytimg.com/vi/<videoId>/mqdefault.jpg` (16:9 natif, sans bandes noires) — jamais `hqdefault.jpg` (4:3 avec bandes noires haut/bas). L'URL est dérivée du `videoId` au rendu, même pour les pistes déjà enregistrées.
