@@ -403,3 +403,122 @@
   border-color: #ff0033;
   color: #ffffff;
 }
+
+/* ------------------------------------------------------------------ */
+/* Itération 3 : polish — focus visible, transitions, scrollbar sombre, */
+/* petites hauteurs de fenêtre.                                        */
+/* ------------------------------------------------------------------ */
+
+.yta-overlay button:focus-visible,
+.yta-overlay input:focus-visible,
+.yta-overlay [role="button"]:focus-visible {
+  outline: 2px solid #ff0033;
+  outline-offset: 2px;
+}
+
+.yta-overlay button,
+.yta-overlay [role="button"] {
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+
+.yta-overlay button:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.yta-overlay-close:active:not(:disabled),
+.yta-track-delete:active:not(:disabled) {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-track-delete:focus-visible {
+  outline: 2px solid #ff0033;
+  outline-offset: 2px;
+}
+
+/* Scrollbar sombre stylée pour la playlist (Chromium + Firefox). */
+.yta-playlist-list {
+  scrollbar-width: thin;
+  scrollbar-color: #3d3d3d transparent;
+  overscroll-behavior: contain;
+}
+
+.yta-playlist-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.yta-playlist-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.yta-playlist-list::-webkit-scrollbar-thumb {
+  background: #3d3d3d;
+  border-radius: 5px;
+  border: 2px solid #0f0f0f;
+}
+
+.yta-playlist-list::-webkit-scrollbar-thumb:hover {
+  background: #5a5a5a;
+}
+
+/* Petite hauteur de fenêtre : pas de chevauchement entre la zone player et
+   la playlist ; la playlist garde une hauteur minimale utilisable. */
+.yta-player-zone {
+  min-height: 0;
+}
+
+.yta-playlist-list {
+  min-height: 96px;
+}
+
+@media (max-height: 600px) {
+  .yta-overlay-header {
+    padding: 8px 16px;
+  }
+
+  .yta-player-zone {
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .yta-player-thumbnail {
+    width: 80px;
+    height: 45px;
+  }
+
+  .yta-player-title {
+    font-size: 15px;
+  }
+
+  .yta-control {
+    padding: 7px;
+    font-size: 13px;
+  }
+
+  .yta-control-play {
+    padding: 9px;
+    font-size: 15px;
+  }
+
+  .yta-progress {
+    min-width: 160px;
+  }
+
+  .yta-volume-bar {
+    width: 64px;
+  }
+
+  .yta-playlist {
+    padding: 8px 16px 16px;
+  }
+
+  .yta-playlist-title {
+    margin-bottom: 8px;
+  }
+
+  .yta-track-thumbnail {
+    width: 56px;
+    height: 32px;
+  }
+}
