@@ -264,7 +264,10 @@ function renderPlayerZone() {
   const thumbnail = document.createElement('img');
   thumbnail.className = 'yta-player-thumbnail';
   thumbnail.alt = '';
-  thumbnail.src = (track || {}).thumbnail || `https://i.ytimg.com/vi/${state.videoId}/hqdefault.jpg`;
+  // Miniature toujours dérivée du videoId (mqdefault.jpg : 16:9 natif, sans
+  // bandes noires), jamais du champ thumbnail stocké.
+  const thumbnailVideoId = (track && track.videoId) || state.videoId;
+  thumbnail.src = `https://i.ytimg.com/vi/${thumbnailVideoId}/mqdefault.jpg`;
 
   const meta = document.createElement('div');
   meta.className = 'yta-player-meta';
@@ -462,7 +465,7 @@ function renderPlaylist() {
     thumbnail.className = 'yta-track-thumbnail';
     thumbnail.alt = '';
     thumbnail.loading = 'lazy';
-    thumbnail.src = track.thumbnail || `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`;
+    thumbnail.src = `https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`;
 
     const meta = document.createElement('div');
     meta.className = 'yta-track-meta';

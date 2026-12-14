@@ -74,10 +74,10 @@
   justify-content: center;
   gap: 8px;
   padding: 8px 16px;
-  border: 1px solid #3d3d3d;
+  border: 1px solid #808080;
   border-radius: 18px;
   background: transparent;
-  color: #ffffff;
+  color: #808080;
   font-size: 14px;
   cursor: pointer;
 }
@@ -325,6 +325,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: #808080;
 }
 
 .yta-volume-icon svg {
@@ -630,5 +631,44 @@
   .yta-track-delete svg {
     width: 16px;
     height: 16px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Itération 4 : layout responsive — deux colonnes sur grand écran.   */
+/* ------------------------------------------------------------------ */
+
+/* Point de rupture à 960 px : la zone player (contrôles jusqu'à 720 px
+   de large) et la playlist ont chacune besoin d'environ 460 px pour rester
+   lisibles ; en dessous, l'empilement vertical actuel est conservé.
+   Pur CSS (media query) : la bascule se fait sans recalcul JS et l'overlay
+   reste en position fixed, inset 0 — aucun scroll de page, seule la liste
+   de la playlist scrolle en interne. */
+@media (min-width: 960px) {
+  .yta-overlay.yta-open {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .yta-overlay-header {
+    grid-column: 1 / -1;
+  }
+
+  .yta-player-zone {
+    grid-column: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    border-bottom: 0;
+    border-right: 1px solid #272727;
+  }
+
+  .yta-playlist {
+    grid-column: 2;
+    min-height: 0;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
   }
 }
