@@ -4,7 +4,7 @@ Règles de travail pour l'agent de codage (Vibe Code). Ce fichier fait autorité
 
 ## Contexte
 
-Extension Chrome Manifest V3, usage personnel d'abord (publication Chrome Web Store envisagée plus tard). Elle transforme YouTube en player audio : overlay plein écran par-dessus `.youtube.com/*`, playlist d'URLs de vidéos enregistrées (IndexedDB), lecture via une iframe masquée de la page de lecture YouTube, contrôlée par notre propre UI. L'utilisateur final ne veut pas toucher au code : chaque itération doit être testable en chargeant le dossier dans `chrome://extensions` en mode développeur.
+Extension Chrome Manifest V3, usage personnel d'abord (publication Chrome Web Store envisagée plus tard). Elle transforme YouTube en player audio : overlay plein écran par-dessus `*.youtube.com/*`, playlist d'URLs de vidéos enregistrées (IndexedDB), lecture via une iframe masquée de la page de lecture YouTube, contrôlée par notre propre UI. L'utilisateur final ne veut pas toucher au code : chaque itération doit être testable en chargeant le dossier dans `chrome://extensions` en mode développeur.
 
 ## Choix techniques non négociables
 
@@ -12,7 +12,7 @@ Extension Chrome Manifest V3, usage personnel d'abord (publication Chrome Web St
 - **Manifest V3** uniquement. Pas de code inline (CSP MV3) : tout le JS dans des fichiers externes.
 - **Permissions minimales** : `storage`, `host_permissions` limités à `https://www.youtube.com/*` et `https://m.youtube.com/*`. Ne jamais demander plus.
 - **UI en français.** Commentaires de code en français acceptés.
-- **Lecture audio via une iframe masquée de la page de lecture YouTube (same-origin), pilotée par le player interne de la page** (`#movie_player`) via un pont en monde MAIN. PAS le player d'embed (`youtube.com/embed`) : depuis fin 2025, YouTube exige une identité de client (header Referer) que le player d'embed ne valide pas dans ce contexte (erreur 153 « embedder.identity.missing.referrer »), et de nombreuses vidéos interdisent la lecture intégrée (erreurs 101/150).
+- **Lecture audio via une iframe masquée de la page de lecture YouTube (same-origin), pilotée par le player interne de la page** (`#movie_player`) via un pont en monde MAIN. PAS le player d'embed (`youtube.com/embed`) : erreur 153 « embedder.identity.missing.referrer » et erreurs 101/150.
 
 ## Architecture imposée
 
@@ -20,7 +20,7 @@ Extension Chrome Manifest V3, usage personnel d'abord (publication Chrome Web St
 - **L'iframe de lecture vit dans le content script, attachée à `document.documentElement`** (racine du document), jamais dans un conteneur que YouTube remplace lors de sa navigation SPA.
 - L'iframe masquée charge `https://www.youtube.com/watch?v=<videoId>` et reste **rendue mais hors champ** (1x1 px, position fixe, opacité 0, jamais `display:none`).
 - **Pont MAIN world (`content/bridge-main.js`)** : entrée `content_scripts` du manifest avec `world: "MAIN"` et `all_frames: true`, actif uniquement dans notre iframe de lecture. Contrôle le player interne (`#movie_player` : `playVideo`, `pauseVideo`, `seekTo`, `getCurrentTime`, `getDuration`, `getPlayerState`, `setVolume`, `loadVideoById`, `cueVideoById`) et communique avec `player.js` par postMessage same-origin (préfixe `yta-`, vérification de l'origine).
-- **Changement de piste sans navigation quand l'API interne est disponible** (`loadVideoById` = lecture immédiate, `cueVideoById` = chargé en pause) : conserver le document courant préserve l'activation utilisateur. Changement de `src` = repli uniquement.
+- **Changement de piste sans navigation quand l'API interne est disponible** (`loadVideoById` = lecture immédiate, `cueVideoById` = chargé en pause). Changement de `src` = repli uniquement.
 - **Repli si `#movie_player` est absent** : pilotage direct de l'élément `<video>` du `contentDocument`, avec garde « rester en pause » et rechargement de l'iframe au changement de vidéo.
 - Injection sur le chargement initial **et** sur l'événement `yt-navigate-finish`.
 - **Le popup est stateless** : il interroge le content script à l'ouverture et ne fait qu'envoyer des messages. **Aucun player, aucune lecture dans le popup.**
@@ -40,7 +40,7 @@ IndexedDB `yt-audio-player`, store `tracks`, clé `videoId` :
 { videoId, url, title, channel, thumbnail, durationSec, addedAt, positionMs }
 ```
 
-`chrome.storage.local` : préférences UI uniquement (overlay ouvert/fermé, volume).
+`chrome.storage.local` : préférences UI uniquement (overlay ouvert/fermé, volume). La miniature affichée est TOUJOURS dérivée du `videoId` (`https://i.ytimg.com/vi/<videoId>/mqdefault.jpg`) ; le champ `thumbnail` stocké n'est pas la source à l'affichage.
 
 ## Fonctionnalités attendues (MVP)
 
@@ -62,19 +62,22 @@ IndexedDB `yt-audio-player`, store `tracks`, clé `videoId` :
 
 Thème sombre type YouTube Music : fond noir `#0f0f0f`, accents rouge `#ff0033`, texte blanc, épuré, contrasté.
 
-- **Iconographie : uniquement des SVG inline** (Material Symbols, préférence pour la famille « rounded », catalogue https://icones.js.org/). **Jamais d'emoji, jamais de police d'icônes, jamais d'icône chargée à distance** : chaque icône est un `<svg>` inline avec `fill="currentColor"`, dimensionnée par CSS (`width`/`height` en px ou em). Les références approuvées : play-arrow-rounded, pause-rounded, skip-next-rounded, skip-previous-rounded, close-rounded (fermeture de l'overlay), delete-outline (suppression), volume-up-rounded (volume).
-- **Boutons d'icônes parfaitement ronds en toute circonstance** : dimensions fixes avec `aspect-ratio: 1` (largeur = hauteur), `display: inline-flex`, centrage de l'icône ; jamais de forme ovale, y compris au survol et pendant le changement d'icône play ↔ pause.
-- **Barres de progression et de volume style YouTube** : piste grise de fond ; portion parcourue en rouge `#ff0033` par-dessus, mise à jour en continu (progression = temps écoulé / durée ; volume = volume / 100) ; curseur rond rouge qui se déplace sur la portion. Aucune régression du clic (seek / setVolume).
-- **Miniatures carrées** : conteneur `aspect-ratio: 1`, image centrée `object-fit: cover`, partout où une miniature s'affiche (playlist, zone player).
-- **Cartes de la playlist : angles droits** (`border-radius: 0`), aucun arrondi sur les entrées de la liste.
-- **Bouton de suppression** : confirmation en deux temps conservée ; le texte du bouton de confirmation reste lisible sur le fond rouge en survol (pas de texte rouge sur rouge) ; icône poubelle (delete-outline) pour l'état initial.
+- **Iconographie : uniquement des SVG inline** (Material Symbols, famille « rounded », catalogue https://icones.js.org/). **Jamais d'emoji, jamais de police d'icônes, jamais d'icône chargée à distance** : `<svg>` inline avec `fill="currentColor"`, dimensionnés par CSS. Références approuvées : play-arrow-rounded, pause-rounded, skip-next-rounded, skip-previous-rounded, close-rounded (fermeture), delete-outline (suppression), volume-up-rounded (volume).
+- **Boutons d'icônes parfaitement ronds en toute circonstance** : dimensions fixes, `aspect-ratio: 1`, `display: inline-flex`, centrage de l'icône ; jamais ovale, y compris au survol et au changement play ↔ pause.
+- **Barres de progression et de volume style YouTube** : piste grise de fond ; portion rouge `#ff0033` par-dessus qui suit la valeur ; curseur rond rouge ; aucune régression du clic (seek / setVolume).
+- **Bouton « Fermer » de l'overlay** : texte ET bordure en gris `#808080` par défaut ; au survol, texte et bordure passent au rouge `#ff0033`.
+- **Icône volume** : gris `#808080` (via `color` sur le contrôle, `fill="currentColor"`).
+- **Layout responsive de l'overlay** : sur grand écran (point de rupture à choisir autour de 900-1000 px, justifié dans la PR), deux colonnes — zone player à gauche, playlist à droite ; sous le point de rupture, empilement vertical (player en haut, playlist en dessous). **Aucun scroll de page dans les deux cas** : seule la liste de la playlist scrolle (`overflow-y: auto` interne).
+- **Miniatures carrées, source 16:9** : conteneur `aspect-ratio: 1`, image `object-fit: cover`, image toujours `https://i.ytimg.com/vi/<videoId>/mqdefault.jpg` (16:9 natif, sans bandes noires) — jamais `hqdefault.jpg` (4:3 avec bandes noires haut/bas). L'URL est dérivée du `videoId` au rendu, même pour les pistes déjà enregistrées.
+- **Cartes de la playlist : angles droits** (`border-radius: 0`).
+- **Bouton de suppression** : confirmation en deux temps conservée ; texte du bouton de confirmation toujours lisible sur le rouge en survol ; icône poubelle (delete-outline) à l'état initial, close-rounded pendant la confirmation.
 
 ## Vérifications avant de terminer une itération
 
 - L'extension se charge sans erreur ni warning dans `chrome://extensions`.
 - Aucun `console.error` au chargement, à l'ouverture du popup, à l'ouverture de l'overlay.
-- Parcours complet testé : enregistrer → ouvrir → jouer → pause → reprise → suivant en lecture (lecture immédiate) → suivant en pause (aucun son) → fermeture (pause auto) → réouverture → play → navigation YouTube : le player survit.
-- Aucune régression visuelle : boutons ronds au survol et au changement d'icône, barres fluides pendant la lecture, aucune icône emoji restante (vérifier le HTML/JS générés).
+- Parcours complet testé : enregistrer → ouvrir → jouer → pause → reprise → suivant en lecture → suivant en pause → fermeture (pause auto) → réouverture → play → navigation YouTube : le player survit.
+- Design vérifié : boutons ronds au survol et au changement d'icône, barres fluides, aucune icône emoji, miniatures sans bandes noires, layout deux colonnes en grand écran et empilé en fenêtre réduite, aucun scroll de page dans les deux cas.
 - Le repo reste chargable tel quel : aucun fichier de build, aucun `package.json`, aucun `node_modules`.
 
 ## Conventions Git
