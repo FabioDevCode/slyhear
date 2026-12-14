@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Audio Player",
+  "description": "Transforme YouTube en lecteur audio : overlay plein écran et playlist de vidéos enregistrées.",
+  "version": "0.1.0",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "YouTube Audio Player"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": ["content/content.js"],
+      "css": ["content/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["content/modules/*.js"],
+      "matches": ["*://*.youtube.com/*"]
+    }
+  ]
+}

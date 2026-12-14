@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>YouTube Audio Player</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <h1 class="popup-title">YouTube Audio Player</h1>
+
+    <section class="action">
+      <button type="button" id="toggle-overlay" class="action-button" disabled>
+        Afficher / Masquer le player
+      </button>
+      <p class="action-subtext" id="toggle-subtext">Détection de la page…</p>
+    </section>
+
+    <section class="action">
+      <button type="button" id="save-video" class="action-button action-button-accent" disabled>
+        Enregistrer cette vidéo
+      </button>
+      <p class="action-subtext" id="save-subtext">Détection de la page…</p>
+    </section>
+
+    <p class="feedback" id="save-feedback" hidden></p>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
