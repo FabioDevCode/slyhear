@@ -53,10 +53,10 @@ IndexedDB `yt-audio-player`, store `tracks`, clé `videoId` :
    - « suivant » / « précédent » pendant une pause : la piste suivante est chargée mais reste en pause, aucun son ;
    - clic direct sur une piste de la playlist : lecture immédiate ;
    - fermeture de l'overlay (bouton fermer, Échap, bouton du popup) : pause automatique et annulation de tout démarrage en attente ; à la réouverture, reprise uniquement au clic sur play ;
-   - fin de piste : piste suivante automatique (session initiée par l'utilisateur).
+   - fin de piste (état ENDED) : la piste suivante démarre IMMÉDIATEMENT en lecture (autoplay forcé à true, même si l'état au moment du changement est ENDED et non PLAYING) ; en fin de playlist, arrêt propre.
 5. Anti-doublons à l'enregistrement (clé `videoId`) + toast de confirmation.
 6. Mémorisation de l'état ouvert/fermé de l'overlay ; au premier chargement : fermé.
-7. Gestion d'erreur : vidéo indisponible → toast explicite, piste suivante. Autoplay bloqué → toast « Clique sur play pour démarrer ».
+7. Gestion d'erreur : vidéo indisponible → toast explicite, piste suivante ; si la piste en échec avait déjà commencé à jouer, la suivante démarre en lecture, sinon elle est chargée cued. Autoplay bloqué → toast « Clique sur play pour démarrer ».
 
 ## Style visuel (règles de design, à respecter à la lettre)
 
