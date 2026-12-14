@@ -1,13 +1,18 @@
-// Player YouTube masqué : iframe d'embed officielle (enablejsapi=1) attachée à
-// document.documentElement, pilotée uniquement via le protocole postMessage de
-// l'IFrame Player API (aucun script externe injecté, aucune extraction de flux).
+// Player YouTube masqué : iframe de la page de lecture réelle
+// (youtube.com/watch?v=<id>) attachée à document.documentElement, pilotée par
+// l'élément <video> de son contentDocument (same-origin, donc accessible).
+// Le player d'embed (postMessage/IFrame Player API) est abandonné : depuis fin
+// 2025 YouTube exige une identité de client (Referer) que l'embed ne valide
+// pas dans ce contexte (erreur 153 « embedder.identity.missing.referrer »).
 // L'iframe reste rendue (1x1 px, opacité 0, jamais display:none) pour que
 // l'audio continue même quand l'overlay est masqué.
 
 const PLAYER_IFRAME_ID = 'yta-player-iframe';
-const EMBED_ORIGIN = 'https://www.youtube.com';
+const WATCH_ORIGIN = 'https://www.youtube.com';
 const VOLUME_STORAGE_KEY = 'volume';
-const PROGRESS_INTERVAL_MS = 1000;
+const VIDEO_WAIT_TIMEOUT_MS = 15000;
+const VIDEO_POLL_INTERVAL_MS = 250;
+const AUTOPLAY_UNMUTE_DELAY_MS = 1000;
 
 export const PlayerState = {
   UNSTARTED: -1,
@@ -19,27 +24,20 @@ export const PlayerState = {
 };
 
 let iframe = null;
+let video = null;
 let currentVideoId = null;
 let pendingVideoId = null;
+let autoplayRequested = false;
 let playerState = PlayerState.UNSTARTED;
 let currentTime = 0;
 let duration = 0;
 let volume = 100;
-let progressTimer = null;
+let waitTimer = null;
+let generation = 0;
 let listener = null;
 
 function emit(event, payload) {
   if (listener) listener({ event, payload });
-}
-
-function post(message) {
-  if (iframe?.contentWindow) {
-    iframe.contentWindow.postMessage(JSON.stringify(message), EMBED_ORIGIN);
-  }
-}
-
-function command(func, args = []) {
-  post({ event: 'command', func, args });
 }
 
 function ensureIframe() {
@@ -54,98 +52,134 @@ function ensureIframe() {
   iframe.setAttribute('tabindex', '-1');
   iframe.setAttribute('aria-hidden', 'true');
   iframe.allow = 'autoplay; encrypted-media';
-  iframe.addEventListener('load', handshake);
   document.documentElement.append(iframe);
   return iframe;
 }
 
-// Poignée de main avec l'API de l'iframe : souscription aux événements et
-// livraison de l'état initial, puis application du volume mémorisé.
-function handshake() {
-  pendingVideoId = null;
-  post({ event: 'listening', id: 1, channel: 'widget' });
-  post({ event: 'initialDelivery', id: 1, channel: 'widget' });
-  command('setVolume', [volume]);
-  emit('ready', {});
+// Retourne le <video> jouable de l'iframe s'il appartient bien à la page de
+// lecture de la vidéo demandée et a assez de données (readyState >= 2).
+function findReadyVideo(videoId) {
+  const doc = iframe?.contentDocument;
+  if (!doc) return null;
+  try {
+    const url = new URL(iframe.contentWindow.location.href);
+    if (url.searchParams.get('v') !== videoId) return null;
+  } catch {
+    return null;
+  }
+  const el = doc.querySelector('video');
+  if (!el || el.readyState < 2) return null;
+  return el;
+}
+
+function handleVideoEvent(event) {
+  if (!video) return;
+  if (event.type === 'play') {
+    setState(PlayerState.PLAYING);
+  } else if (event.type === 'pause') {
+    setState(PlayerState.PAUSED);
+  } else if (event.type === 'timeupdate') {
+    currentTime = video.currentTime || 0;
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      duration = video.duration;
+    }
+    emit('progress', { videoId: currentVideoId, currentTime, duration, state: playerState });
+  } else if (event.type === 'ended') {
+    setState(PlayerState.ENDED);
+    currentTime = duration;
+    emit('ended', { videoId: currentVideoId });
+  } else if (event.type === 'error') {
+    emit('error', { code: 'playback', videoId: currentVideoId });
+  }
+}
+
+function bindVideo(el) {
+  if (video === el) return;
+  unbindVideo();
+  video = el;
+  video.volume = Math.min(1, Math.max(0, volume / 100));
+  ['play', 'pause', 'timeupdate', 'ended', 'error'].forEach((type) => {
+    video.addEventListener(type, handleVideoEvent);
+  });
+}
+
+function unbindVideo() {
+  if (!video) return;
+  ['play', 'pause', 'timeupdate', 'ended', 'error'].forEach((type) => {
+    video.removeEventListener(type, handleVideoEvent);
+  });
+  video = null;
 }
 
 function setState(state) {
   if (state === playerState) return;
   playerState = state;
   emit('state', { state, videoId: currentVideoId });
-  if (state === PlayerState.PLAYING || state === PlayerState.BUFFERING) {
-    startProgressTimer();
-  } else {
-    stopProgressTimer();
-  }
-  if (state === PlayerState.ENDED) {
-    emit('ended', { videoId: currentVideoId });
-  }
 }
 
-function startProgressTimer() {
-  if (progressTimer) return;
-  progressTimer = setInterval(() => {
-    command('getCurrentTime');
-    command('getDuration');
-  }, PROGRESS_INTERVAL_MS);
-}
-
-function stopProgressTimer() {
-  if (progressTimer) {
-    clearInterval(progressTimer);
-    progressTimer = null;
+function stopWaiting() {
+  if (waitTimer) {
+    clearInterval(waitTimer);
+    waitTimer = null;
   }
 }
 
-function handleMessage(event) {
-  if (event.origin !== EMBED_ORIGIN) return;
-  let data = event.data;
-  if (typeof data === 'string') {
-    try {
-      data = JSON.parse(data);
-    } catch {
+// Lecture avec repli sur la politique d'autoplay : si play() est rejeté,
+// retente en muet puis réactive le son après ~1 s ; si c'est encore bloqué,
+// émet une erreur "autoplay" (l'overlay affiche le toast adéquat).
+function attemptPlay() {
+  const el = video;
+  if (!el) return;
+  const result = el.play();
+  if (!result || typeof result.catch !== 'function') return;
+  result.catch(() => {
+    if (el !== video) return;
+    el.muted = true;
+    el.play().then(() => {
+      setTimeout(() => {
+        if (el === video) el.muted = false;
+      }, AUTOPLAY_UNMUTE_DELAY_MS);
+    }).catch(() => {
+      if (el !== video) return;
+      el.muted = false;
+      emit('error', { code: 'autoplay', videoId: currentVideoId });
+    });
+  });
+}
+
+// Attend l'apparition d'un <video> jouable dans la page de lecture chargée
+// dans l'iframe (polling, timeout ~15 s). Sans <video> dans le délai : erreur
+// "unavailable".
+function waitForVideo(videoId, gen) {
+  stopWaiting();
+  const startedAt = Date.now();
+  waitTimer = setInterval(() => {
+    if (gen !== generation) {
+      stopWaiting();
       return;
     }
-  }
-  if (!data || typeof data !== 'object') return;
-
-  if (data.event === 'infoDelivery') {
-    const info = data.info || {};
-    if (typeof info.currentTime === 'number') {
-      currentTime = info.currentTime;
+    const el = findReadyVideo(videoId);
+    if (el) {
+      stopWaiting();
+      pendingVideoId = null;
+      bindVideo(el);
+      duration = Number.isFinite(el.duration) ? el.duration : 0;
+      currentTime = el.currentTime || 0;
+      setState(PlayerState.PAUSED);
+      emit('ready', { videoId });
+      if (autoplayRequested) {
+        autoplayRequested = false;
+        attemptPlay();
+      }
+      return;
     }
-    if (typeof info.duration === 'number' && info.duration > 0) {
-      duration = info.duration;
+    if (Date.now() - startedAt >= VIDEO_WAIT_TIMEOUT_MS) {
+      stopWaiting();
+      pendingVideoId = null;
+      setState(PlayerState.UNSTARTED);
+      emit('error', { code: 'unavailable', videoId });
     }
-    if (typeof info.volume === 'number') {
-      volume = info.volume;
-    }
-    if (typeof info.playerState === 'number') {
-      setState(info.playerState);
-    }
-    emit('progress', {
-      videoId: currentVideoId,
-      currentTime,
-      duration,
-      state: playerState
-    });
-    return;
-  }
-
-  if (data.event === 'onStateChange') {
-    const state = typeof data.info === 'object' ? data.info.playerState : data.info;
-    if (typeof state === 'number') {
-      setState(state);
-    }
-    return;
-  }
-
-  if (data.event === 'onError') {
-    const info = typeof data.info === 'object' ? data.info : {};
-    const code = typeof info.errorCode === 'number' ? info.errorCode : data.errorCode;
-    emit('error', { code, videoId: currentVideoId });
-  }
+  }, VIDEO_POLL_INTERVAL_MS);
 }
 
 function persistVolume(value) {
@@ -153,10 +187,8 @@ function persistVolume(value) {
   chrome.storage.local.set({ [VOLUME_STORAGE_KEY]: value }).catch(() => {});
 }
 
-// Initialisation : écoute des messages de l'iframe et restauration du volume
-// mémorisé dans chrome.storage.local.
+// Initialisation : restauration du volume mémorisé dans chrome.storage.local.
 export async function initPlayer() {
-  window.addEventListener('message', handleMessage);
   const stored = await chrome.storage.local.get(VOLUME_STORAGE_KEY);
   if (typeof stored[VOLUME_STORAGE_KEY] === 'number') {
     volume = Math.min(100, Math.max(0, stored[VOLUME_STORAGE_KEY]));
@@ -176,55 +208,76 @@ export function onPlayerEvent(callback) {
   listener = callback;
 }
 
-// Charge une vidéo dans l'iframe (watch?v= -> embed). L'iframe n'est recréée
-// que si nécessaire : un simple changement de src recharge le player.
+// Charge une vidéo dans l'iframe : page de lecture réelle (watch), pas
+// l'embed. L'iframe n'est recréée que si nécessaire : un changement de vidéo
+// est un simple changement de src, suivi de l'attente du nouveau <video>.
 export function load(videoId, { autoplay = true } = {}) {
   if (!videoId) return;
   ensureIframe();
+  stopWaiting();
+  unbindVideo();
+  generation += 1;
   currentVideoId = videoId;
   pendingVideoId = videoId;
-  playerState = PlayerState.UNSTARTED;
+  autoplayRequested = autoplay;
+  playerState = PlayerState.BUFFERING;
   currentTime = 0;
   duration = 0;
-  stopProgressTimer();
-  const params = new URLSearchParams({
-    enablejsapi: '1',
-    origin: location.origin,
-    playsinline: '1',
-    autoplay: autoplay ? '1' : '0'
-  });
-  iframe.src = `${EMBED_ORIGIN}/embed/${videoId}?${params.toString()}`;
+  emit('state', { state: playerState, videoId });
+  iframe.src = `${WATCH_ORIGIN}/watch?v=${encodeURIComponent(videoId)}`;
+  waitForVideo(videoId, generation);
 }
 
 export function play() {
-  command('playVideo');
+  if (!video) return;
+  attemptPlay();
 }
 
 export function pause() {
-  command('pauseVideo');
+  if (!video) return;
+  video.pause();
 }
 
 export function seek(seconds) {
-  command('seekTo', [seconds, true]);
+  if (!video) return;
+  const target = Math.max(0, Number(seconds) || 0);
+  if (Number.isFinite(video.duration) && video.duration > 0) {
+    video.currentTime = Math.min(target, video.duration);
+  } else {
+    video.currentTime = target;
+  }
+  currentTime = video.currentTime;
 }
 
 export function stop() {
-  stopProgressTimer();
-  command('stopVideo');
+  stopWaiting();
   pendingVideoId = null;
+  autoplayRequested = false;
+  generation += 1;
+  if (video) {
+    video.pause();
+    video.currentTime = 0;
+  }
+  unbindVideo();
+  currentTime = 0;
+  duration = 0;
+  playerState = PlayerState.UNSTARTED;
+  emit('state', { state: playerState, videoId: currentVideoId });
 }
 
-// True tant que la vid\u00e9o demand\u00e9e n'est pas initialis\u00e9e (poign\u00e9e de main),
-// utilis\u00e9 par l'overlay pour verrouiller les interactions pendant le chargement.
+// True tant que la vidéo demandée n'a pas de <video> jouable, utilisé par
+// l'overlay pour verrouiller les interactions pendant le chargement.
 export function isLoading() {
   return pendingVideoId !== null;
 }
 
-// Volume 0-100, mémorisé dans chrome.storage.local.
+// Volume 0-100, appliqué au <video> (0-1), mémorisé dans chrome.storage.local.
 export function setVolume(value) {
   const clamped = Math.min(100, Math.max(0, Math.round(value)));
   persistVolume(clamped);
-  command('setVolume', [clamped]);
+  if (video) {
+    video.volume = clamped / 100;
+  }
 }
 
 export function getState() {

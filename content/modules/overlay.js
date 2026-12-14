@@ -164,12 +164,17 @@ function togglePlayPause() {
 }
 
 function handlePlayerError(code) {
+  // Lecture bloquée par la politique d'autoplay : pas d'enchaînement,
+  // l'utilisateur relance via le bouton play (toast simple).
+  if (code === 'autoplay') {
+    document.dispatchEvent(new CustomEvent('yta-toast', {
+      detail: { message: 'Clique sur play pour démarrer' }
+    }));
+    return;
+  }
   const messages = {
-    2: 'Vidéo indisponible : identifiant invalide.',
-    5: 'Vidéo indisponible : erreur du lecteur.',
-    100: 'Vidéo indisponible ou supprimée.',
-    101: 'Vidéo non lisible en lecture intégrée.',
-    150: 'Vidéo non lisible en lecture intégrée.'
+    unavailable: 'Vidéo indisponible ou supprimée.',
+    playback: 'Vidéo indisponible : erreur du lecteur.'
   };
   document.dispatchEvent(new CustomEvent('yta-toast', {
     detail: { message: messages[code] || 'Vidéo indisponible.', highlight: true }
