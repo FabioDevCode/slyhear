@@ -48,7 +48,7 @@ export function readPageInfo() {
     url: `https://www.youtube.com/watch?v=${videoId}`,
     title,
     channel,
-    thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    thumbnail: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
     durationSec: Number.isFinite(durationSec) ? durationSec : 0,
     addedAt: Date.now(),
     positionMs: 0
