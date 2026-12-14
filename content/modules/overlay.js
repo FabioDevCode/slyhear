@@ -15,6 +15,10 @@ let tracks = [];
 let currentIndex = -1;
 let confirmDeleteVideoId = null;
 let confirmDeleteTimer = null;
+// True si la piste courante a atteint l'état PLAYING (1) : sert à décider,
+// en cas d'erreur du lecteur, si la piste suivante démarre en lecture ou
+// chargée en pause. Remis à false à chaque changement de piste.
+let pisteEnCoursAyantJoue = false;
 
 // Icônes SVG inline Material Symbols (fill="currentColor"), dimensionnées
 // en CSS. Jamais d'emoji, jamais de police d'icônes, rien de distant.
@@ -155,6 +159,7 @@ function playTrackIndex(index, { autoplay = true } = {}) {
   // Double-clic (piste ou play) pendant un chargement : sans effet.
   if (player.isLoading() && index === currentIndex) return;
   confirmDeleteReset();
+  pisteEnCoursAyantJoue = false;
   currentIndex = index;
   player.load(tracks[index].videoId, { autoplay });
   renderPlayerZone();
@@ -163,6 +168,7 @@ function playTrackIndex(index, { autoplay = true } = {}) {
 
 function stopPlayback() {
   player.stop();
+  pisteEnCoursAyantJoue = false;
   currentIndex = -1;
   renderPlayerZone();
   renderPlaylist();
@@ -176,14 +182,28 @@ function isPlayingNow() {
   return state === 1 || state === 3;
 }
 
-function playNext() {
+// Fin de piste (état ENDED) : la piste suivante démarre IMMÉDIATEMENT en
+// lecture, sans passer par isPlayingNow() — au moment du « ended » l'état
+// du player est ENDED (0), ni PLAYING ni BUFFERING, donc l'état ne dit rien
+// de l'intention de lecture. En fin de playlist : arrêt propre.
+function playNextAfterEnded() {
+  if (currentIndex + 1 < tracks.length) {
+    playTrackIndex(currentIndex + 1, { autoplay: true });
+  } else {
+    stopPlayback();
+  }
+}
+
+function playNext({ autoplay = null } = {}) {
   // Aucune piste sélectionnée : charge la première piste, chargée en pause.
   if (currentIndex < 0) {
     if (tracks.length > 0) playTrackIndex(0, { autoplay: false });
     return;
   }
   if (currentIndex + 1 < tracks.length) {
-    playTrackIndex(currentIndex + 1, { autoplay: isPlayingNow() });
+    playTrackIndex(currentIndex + 1, {
+      autoplay: autoplay === null ? isPlayingNow() : autoplay
+    });
   } else {
     // Fin de playlist : arrêt propre.
     stopPlayback();
@@ -225,15 +245,20 @@ function handlePlayerError(code) {
   document.dispatchEvent(new CustomEvent('yta-toast', {
     detail: { message: messages[code] || 'Vidéo indisponible.', highlight: true }
   }));
-  playNext();
+  // La piste en échec avait déjà joué → la suivante démarre en lecture ;
+  // sinon elle est chargée cued (en pause, aucun son), comme aujourd'hui.
+  playNext({ autoplay: pisteEnCoursAyantJoue });
 }
 
 function bindPlayerEvents() {
   player.onPlayerEvent(({ event, payload }) => {
     if (event === 'state' || event === 'progress') {
+      if (event === 'state' && payload.state === 1) {
+        pisteEnCoursAyantJoue = true;
+      }
       updatePlayerControls();
     } else if (event === 'ended') {
-      playNext();
+      playNextAfterEnded();
     } else if (event === 'error') {
       handlePlayerError(payload.code);
     }
