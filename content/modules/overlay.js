@@ -134,10 +134,22 @@ function stopPlayback() {
   renderPlaylist();
 }
 
+// État de lecture réel au moment d'un changement de piste : en lecture
+// (1 ou 3) → enchaînement immédiat ; en pause (2 ou 5) → piste suivante
+// chargée mais en pause (cued), aucun son.
+function isPlayingNow() {
+  const state = player.getState().state;
+  return state === 1 || state === 3;
+}
+
 function playNext() {
-  if (currentIndex < 0) return;
+  // Aucune piste sélectionnée : charge la première piste, chargée en pause.
+  if (currentIndex < 0) {
+    if (tracks.length > 0) playTrackIndex(0, { autoplay: false });
+    return;
+  }
   if (currentIndex + 1 < tracks.length) {
-    playTrackIndex(currentIndex + 1);
+    playTrackIndex(currentIndex + 1, { autoplay: isPlayingNow() });
   } else {
     // Fin de playlist : arrêt propre.
     stopPlayback();
@@ -146,7 +158,7 @@ function playNext() {
 
 function playPrevious() {
   if (currentIndex <= 0) return;
-  playTrackIndex(currentIndex - 1);
+  playTrackIndex(currentIndex - 1, { autoplay: isPlayingNow() });
 }
 
 function togglePlayPause() {
@@ -476,6 +488,14 @@ async function getStoredOpen() {
 
 async function setOverlayOpen(open) {
   const overlay = ensureOverlay();
+  if (!open) {
+    // Fermeture (bouton fermer, Échap, bouton du popup — tous passent ici) :
+    // pause de la lecture en cours ET annulation de tout démarrage de
+    // lecture en attente. pause() couvre les deux : il coupe le player
+    // réel et invalide tout autoplay demandé pendant un chargement. À la
+    // réouverture, la reprise ne se fait qu'au clic sur play.
+    player.pause();
+  }
   overlay.classList.toggle('yta-open', open);
   document.documentElement.classList.toggle(NO_SCROLL_CLASS, open);
   await chrome.storage.local.set({ [STORAGE_KEY]: open });
