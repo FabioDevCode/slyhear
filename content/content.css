@@ -76,15 +76,6 @@
   color: #ff0033;
 }
 
-.yta-player-zone {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  overflow-y: auto;
-}
-
 .yta-placeholder {
   margin: 0;
   color: #aaaaaa;
@@ -117,4 +108,298 @@
 .yta-toast.yta-toast-hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Itération 2 : player masqué, zone player, contrôles et playlist.   */
+/* ------------------------------------------------------------------ */
+
+/* Iframe du player YouTube masqué : rendue (jamais display:none), hors champ
+   à la racine du document, indépendante de l'overlay. */
+.yta-player-iframe {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.yta-player-zone {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px 32px;
+  border-bottom: 1px solid #272727;
+}
+
+.yta-player-info {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 720px;
+  width: 100%;
+}
+
+.yta-player-thumbnail {
+  width: 112px;
+  height: 63px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.yta-player-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.yta-player-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yta-player-channel {
+  margin: 0;
+  font-size: 13px;
+  color: #aaaaaa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yta-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 720px;
+  width: 100%;
+}
+
+.yta-control {
+  padding: 10px;
+  border: 1px solid #3d3d3d;
+  border-radius: 50%;
+  background: #272727;
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.yta-control:hover:not(:disabled) {
+  border-color: #ffffff;
+}
+
+.yta-control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.yta-control-play {
+  background: #ff0033;
+  border-color: #ff0033;
+  padding: 12px;
+  font-size: 18px;
+}
+
+.yta-control-play:hover:not(:disabled) {
+  background: #cc0029;
+  border-color: #cc0029;
+}
+
+.yta-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.yta-progress-time {
+  font-size: 12px;
+  color: #aaaaaa;
+  flex-shrink: 0;
+  min-width: 40px;
+  text-align: center;
+}
+
+.yta-progress-bar,
+.yta-volume-bar {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: #3d3d3d;
+  cursor: pointer;
+}
+
+.yta-progress-bar {
+  flex: 1;
+}
+
+.yta-progress-bar::-webkit-slider-thumb,
+.yta-volume-bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff0033;
+}
+
+.yta-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.yta-volume-icon {
+  font-size: 14px;
+}
+
+.yta-volume-bar {
+  width: 90px;
+}
+
+/* Playlist : défilement interne uniquement, aucun scroll de page. */
+.yta-playlist {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 32px 24px;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.yta-playlist-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #aaaaaa;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.yta-playlist-empty {
+  margin: 24px 0;
+  color: #aaaaaa;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.yta-playlist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.yta-track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #1a1a1a;
+  cursor: pointer;
+}
+
+.yta-track:hover {
+  background: #272727;
+}
+
+.yta-track-current {
+  background: #272727;
+  box-shadow: inset 3px 0 0 #ff0033;
+}
+
+.yta-track-current .yta-track-title {
+  color: #ff0033;
+}
+
+.yta-track-thumbnail {
+  width: 80px;
+  height: 45px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.yta-track-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.yta-track-title {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yta-track-channel {
+  margin: 0;
+  font-size: 12px;
+  color: #aaaaaa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yta-track-duration {
+  font-size: 12px;
+  color: #aaaaaa;
+  flex-shrink: 0;
+}
+
+.yta-track-delete {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #3d3d3d;
+  border-radius: 14px;
+  background: transparent;
+  color: #aaaaaa;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.yta-track-delete:hover {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-track-delete-confirm {
+  background: #ff0033;
+  border-color: #ff0033;
+  color: #ffffff;
 }

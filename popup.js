@@ -21,6 +21,15 @@ function sendToTab(tabId, message) {
   });
 }
 
+function toggleSubtextFor(state) {
+  if (state.currentTrackTitle) {
+    return `En lecture : ${state.currentTrackTitle}`;
+  }
+  return state.overlayOpen
+    ? 'L\'overlay est actuellement affiché.'
+    : 'L\'overlay est actuellement masqué.';
+}
+
 function setToggleState({ enabled, label, subtext }) {
   toggleButton.disabled = !enabled;
   toggleButton.textContent = label;
@@ -47,9 +56,7 @@ async function queryState(tab) {
     setToggleState({
       enabled: true,
       label: state.overlayOpen ? 'Masquer le player' : 'Afficher le player',
-      subtext: state.overlayOpen
-        ? 'L\'overlay est actuellement affiché.'
-        : 'L\'overlay est actuellement masqué.'
+      subtext: toggleSubtextFor(state)
     });
     if (state.isWatchPage) {
       setSaveState({
@@ -86,9 +93,7 @@ toggleButton.addEventListener('click', async () => {
       setToggleState({
         enabled: true,
         label: response.overlayOpen ? 'Masquer le player' : 'Afficher le player',
-        subtext: response.overlayOpen
-          ? 'L\'overlay est actuellement affiché.'
-          : 'L\'overlay est actuellement masqué.'
+        subtext: toggleSubtextFor(response)
       });
     }
   } catch {

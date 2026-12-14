@@ -4,11 +4,12 @@
 
 (async () => {
   const base = chrome.runtime.getURL('content/modules/');
-  const [db, overlay, pageInfo, app] = await Promise.all([
+  const [db, overlay, pageInfo, player, app] = await Promise.all([
     import(base + 'db.js'),
     import(base + 'overlay.js'),
     import(base + 'page-info.js'),
+    import(base + 'player.js'),
     import(base + 'app.js')
   ]);
-  await app.start({ db, overlay, pageInfo });
+  await app.start({ db, overlay, pageInfo, player });
 })();

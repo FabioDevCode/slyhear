@@ -35,8 +35,14 @@ async function handleSaveVideo(db, pageInfo) {
   return { status: result.status, title: track.title };
 }
 
-export async function start({ db, overlay, pageInfo }) {
-  await overlay.initOverlay();
+export async function start({ db, overlay, pageInfo, player }) {
+  await player.initPlayer();
+  await overlay.initOverlay({ db, player });
+
+  // Toasts déclenchés depuis l'overlay (erreurs du player, par exemple).
+  document.addEventListener('yta-toast', (event) => {
+    showToast(event.detail?.message || '', Boolean(event.detail?.highlight));
+  });
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     (async () => {
@@ -46,7 +52,8 @@ export async function start({ db, overlay, pageInfo }) {
           sendResponse({
             isWatchPage: Boolean(track),
             videoTitle: track ? track.title : '',
-            overlayOpen: overlay.isOverlayOpen()
+            overlayOpen: overlay.isOverlayOpen(),
+            currentTrackTitle: overlay.getCurrentTrackTitle()
           });
           break;
         }
@@ -57,6 +64,9 @@ export async function start({ db, overlay, pageInfo }) {
         }
         case 'SAVE_VIDEO': {
           const result = await handleSaveVideo(db, pageInfo);
+          if (result.status === 'added') {
+            await overlay.refreshTracks();
+          }
           sendResponse(result);
           break;
         }
