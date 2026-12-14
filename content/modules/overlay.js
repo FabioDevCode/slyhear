@@ -16,6 +16,39 @@ let currentIndex = -1;
 let confirmDeleteVideoId = null;
 let confirmDeleteTimer = null;
 
+// Icônes SVG inline Material Symbols (fill="currentColor"), dimensionnées
+// en CSS. Jamais d'emoji, jamais de police d'icônes, rien de distant.
+const ICONS = {
+  play: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M8 17.175V6.825q0-.425.3-.713t.7-.287q.125 0 .263.037t.262.113l8.15 5.175q.225.15.338.375t.112.475t-.112.475t-.338.375l-8.15 5.175q-.125.075-.262.113T9 18.175q-.4 0-.7-.288t-.3-.712"/></svg>',
+  pause: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M16 19q-.825 0-1.412-.587T14 17V7q0-.825.588-1.412T16 5t1.413.588T18 7v10q0 .825-.587 1.413T16 19m-8 0q-.825 0-1.412-.587T6 17V7q0-.825.588-1.412T8 5t1.413.588T10 7v10q0 .825-.587 1.413T8 19"/></svg>',
+  next: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M16.5 17V7q0-.425.288-.712T17.5 6t.713.288T18.5 7v10q0 .425-.288.713T17.5 18t-.712-.288T16.5 17m-11-.875v-8.25q0-.45.3-.725t.7-.275q.125 0 .275.025t.275.125l6.2 4.15q.225.15.338.363T13.7 12t-.112.463t-.338.362l-6.2 4.15q-.125.1-.275.125t-.275.025q-.4 0-.7-.275t-.3-.725"/></svg>',
+  prev: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 17V7q0-.425.288-.712T6.5 6t.713.288T7.5 7v10q0 .425-.288.713T6.5 18t-.712-.288T5.5 17m11.45-.025l-6.2-4.15q-.225-.15-.337-.362T10.3 12t.113-.462t.337-.363l6.2-4.15q.125-.1.275-.125t.275-.025q.4 0 .7.275t.3.725v8.25q0 .45-.3.725t-.7.275q-.125 0-.275-.025t-.275-.125"/></svg>',
+  close: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"/></svg>',
+  trash: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M7.616 20q-.672 0-1.144-.472T6 18.385V6H5V5h4v-.77h6V5h4v1h-1v12.385q0 .69-.462 1.153T16.384 20zM17 6H7v12.385q0 .269.173.442t.443.173h8.769q.23 0 .423-.192t.192-.424zM9.808 17h1V8h-1zm3.384 0h1V8h-1zM7 6v13z"/></svg>',
+  volume: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M19 11.975q0-2.075-1.1-3.787t-2.95-2.563q-.375-.175-.55-.537t-.05-.738q.15-.4.538-.575t.787 0Q18.1 4.85 19.55 7.063T21 11.974t-1.45 4.913t-3.875 3.287q-.4.175-.788 0t-.537-.575q-.125-.375.05-.737t.55-.538q1.85-.85 2.95-2.562t1.1-3.788M7 15H4q-.425 0-.712-.288T3 14v-4q0-.425.288-.712T4 9h3l3.3-3.3q.475-.475 1.088-.213t.612.938v11.15q0 .675-.612.938T10.3 18.3zm9.5-3q0 1.05-.475 1.988t-1.25 1.537q-.25.15-.513.013T14 15.1V8.85q0-.3.263-.437t.512.012q.775.625 1.25 1.575t.475 2"/></svg>'
+};
+
+function icon(name) {
+  const template = document.createElement('template');
+  template.innerHTML = ICONS[name];
+  return template.content.firstElementChild;
+}
+
+// Portion rouge des barres (progression = temps/durée, volume = volume/100).
+function setBarFill(bar) {
+  if (!bar) return;
+  const min = Number(bar.min) || 0;
+  const max = Number(bar.max) || 100;
+  const value = Number(bar.value) || 0;
+  const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  bar.style.setProperty('--fill', `${Math.min(100, Math.max(0, percent))}%`);
+}
+
+function setPlayPauseIcon(button, playing) {
+  button.textContent = '';
+  button.append(icon(playing ? 'pause' : 'play'));
+}
+
 function formatTime(totalSeconds) {
   const seconds = Math.max(0, Math.floor(totalSeconds || 0));
   const minutes = Math.floor(seconds / 60);
@@ -41,7 +74,7 @@ function buildOverlay() {
   branding.className = 'yta-overlay-branding';
   const logo = document.createElement('span');
   logo.className = 'yta-overlay-logo';
-  logo.textContent = '▶';
+  logo.append(icon('play'));
   const heading = document.createElement('h1');
   heading.textContent = 'YouTube Audio Player';
   branding.append(logo, heading);
@@ -49,7 +82,8 @@ function buildOverlay() {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'yta-overlay-close';
-  close.textContent = 'Fermer ✕';
+  close.title = 'Fermer le lecteur';
+  close.append(icon('close'), document.createTextNode('Fermer'));
 
   header.append(branding, close);
   overlay.append(header);
@@ -249,7 +283,7 @@ function renderPlayerZone() {
   const prev = document.createElement('button');
   prev.type = 'button';
   prev.className = 'yta-control';
-  prev.textContent = '⏮';
+  prev.append(icon('prev'));
   prev.title = 'Piste précédente';
   prev.disabled = currentIndex <= 0;
   prev.addEventListener('click', playPrevious);
@@ -257,14 +291,14 @@ function renderPlayerZone() {
   const playPause = document.createElement('button');
   playPause.type = 'button';
   playPause.className = 'yta-control yta-control-play';
-  playPause.textContent = state.state === 1 ? '⏸' : '▶';
+  setPlayPauseIcon(playPause, state.state === 1);
   playPause.title = state.state === 1 ? 'Pause' : 'Lecture';
   playPause.addEventListener('click', togglePlayPause);
 
   const next = document.createElement('button');
   next.type = 'button';
   next.className = 'yta-control';
-  next.textContent = '⏭';
+  next.append(icon('next'));
   next.title = 'Piste suivante';
   next.disabled = currentIndex < 0 || currentIndex + 1 >= tracks.length;
   next.addEventListener('click', playNext);
@@ -283,10 +317,12 @@ function renderPlayerZone() {
   bar.max = Math.max(1, Math.floor(state.duration || 0));
   bar.value = Math.min(state.currentTime || 0, state.duration || 0);
   bar.setAttribute('aria-label', 'Progression de la lecture');
+  setBarFill(bar);
   bar.addEventListener('change', () => {
     // Seek ignoré pendant le chargement d'une piste (état buffering initial).
     if (player.isLoading()) return;
     player.seek(Number(bar.value));
+    setBarFill(bar);
   });
 
   const total = document.createElement('span');
@@ -299,16 +335,18 @@ function renderPlayerZone() {
   volumeBox.className = 'yta-volume';
   const volumeIcon = document.createElement('span');
   volumeIcon.className = 'yta-volume-icon';
-  volumeIcon.textContent = '🔊';
+  volumeIcon.append(icon('volume'));
   const volumeBar = document.createElement('input');
   volumeBar.type = 'range';
   volumeBar.className = 'yta-volume-bar';
   volumeBar.min = 0;
   volumeBar.max = 100;
   volumeBar.value = state.volume;
+  setBarFill(volumeBar);
   volumeBar.setAttribute('aria-label', 'Volume');
   volumeBar.addEventListener('input', () => {
     player.setVolume(Number(volumeBar.value));
+    setBarFill(volumeBar);
   });
   volumeBox.append(volumeIcon, volumeBar);
 
@@ -327,7 +365,7 @@ function updatePlayerControls() {
 
   const playPause = zone.querySelector('.yta-control-play');
   if (playPause) {
-    playPause.textContent = state.state === 1 ? '⏸' : '▶';
+    setPlayPauseIcon(playPause, state.state === 1);
     playPause.title = state.state === 1 ? 'Pause' : 'Lecture';
   }
   const prev = zone.querySelector('.yta-controls .yta-control:not(.yta-control-play)');
@@ -344,10 +382,12 @@ function updatePlayerControls() {
   if (bar && !bar.matches(':active')) {
     bar.max = Math.max(1, Math.floor(state.duration || 0));
     bar.value = Math.min(state.currentTime || 0, state.duration || 0);
+    setBarFill(bar);
   }
   const volumeBar = zone.querySelector('.yta-volume-bar');
   if (volumeBar && document.activeElement !== volumeBar) {
     volumeBar.value = state.volume;
+    setBarFill(volumeBar);
   }
 }
 
@@ -384,7 +424,8 @@ function requestDelete(videoId, button) {
     confirmDeleteReset();
     confirmDeleteVideoId = videoId;
     button.classList.add('yta-track-delete-confirm');
-    button.textContent = 'Confirmer ✕';
+    button.textContent = '';
+    button.append(icon('close'));
     button.title = 'Confirmer la suppression';
     confirmDeleteTimer = setTimeout(() => {
       confirmDeleteReset();
@@ -440,7 +481,7 @@ function renderPlaylist() {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'yta-track-delete';
-    remove.textContent = '✕';
+    remove.append(icon('trash'));
     remove.title = 'Supprimer cette piste';
     remove.addEventListener('click', (event) => {
       event.stopPropagation();

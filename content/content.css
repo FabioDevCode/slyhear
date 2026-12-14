@@ -44,10 +44,17 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  aspect-ratio: 1;
   border-radius: 50%;
   background: #ff0033;
   color: #ffffff;
-  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.yta-overlay-logo svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .yta-overlay-branding h1 {
@@ -62,6 +69,10 @@
 
 .yta-overlay-close {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 8px 16px;
   border: 1px solid #3d3d3d;
   border-radius: 18px;
@@ -69,6 +80,12 @@
   color: #ffffff;
   font-size: 14px;
   cursor: pointer;
+}
+
+.yta-overlay-close svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .yta-overlay-close:hover {
@@ -148,8 +165,8 @@
 }
 
 .yta-player-thumbnail {
-  width: 112px;
-  height: 63px;
+  width: 96px;
+  aspect-ratio: 1;
   border-radius: 8px;
   object-fit: cover;
   flex-shrink: 0;
@@ -190,16 +207,30 @@
   width: 100%;
 }
 
+/* Boutons d'icônes parfaitement ronds en toute circonstance : dimensions
+   fixes, aspect-ratio: 1, inline-flex, icône SVG centrée en taille fixe. */
 .yta-control {
-  padding: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
   border: 1px solid #3d3d3d;
   border-radius: 50%;
   background: #272727;
   color: #ffffff;
-  font-size: 16px;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.yta-control svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 
 .yta-control:hover:not(:disabled) {
@@ -214,8 +245,13 @@
 .yta-control-play {
   background: #ff0033;
   border-color: #ff0033;
-  padding: 12px;
-  font-size: 18px;
+  width: 52px;
+  height: 52px;
+}
+
+.yta-control-play svg {
+  width: 28px;
+  height: 28px;
 }
 
 .yta-control-play:hover:not(:disabled) {
@@ -239,14 +275,29 @@
   text-align: center;
 }
 
+/* Barres style YouTube : piste grise, portion parcourue en rouge #ff0033
+   (variable --fill mise à jour en continu par overlay.js), curseur rond
+   rouge ; léger épaississement de la piste au survol. */
 .yta-progress-bar,
 .yta-volume-bar {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: #3d3d3d;
+  background: linear-gradient(
+    to right,
+    #ff0033 0%,
+    #ff0033 var(--fill, 0%),
+    #3d3d3d var(--fill, 0%),
+    #3d3d3d 100%
+  );
   cursor: pointer;
+  transition: height 0.15s ease;
+}
+
+.yta-progress-bar:hover,
+.yta-volume-bar:hover {
+  height: 6px;
 }
 
 .yta-progress-bar {
@@ -271,7 +322,15 @@
 }
 
 .yta-volume-icon {
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.yta-volume-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .yta-volume-bar {
@@ -325,7 +384,7 @@
   align-items: center;
   gap: 14px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 0;
   background: #1a1a1a;
   cursor: pointer;
 }
@@ -344,9 +403,9 @@
 }
 
 .yta-track-thumbnail {
-  width: 80px;
-  height: 45px;
-  border-radius: 6px;
+  width: 64px;
+  aspect-ratio: 1;
+  border-radius: 0;
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -384,13 +443,25 @@
 
 .yta-track-delete {
   flex-shrink: 0;
-  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
   border: 1px solid #3d3d3d;
-  border-radius: 14px;
+  border-radius: 50%;
   background: transparent;
   color: #aaaaaa;
-  font-size: 12px;
   cursor: pointer;
+}
+
+.yta-track-delete svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .yta-track-delete:hover {
@@ -398,9 +469,21 @@
   color: #ff0033;
 }
 
+/* État de confirmation : texte (et icône) blancs sur le rouge #ff0033,
+   y compris au survol — jamais de rouge sur rouge. */
 .yta-track-delete-confirm {
   background: #ff0033;
   border-color: #ff0033;
+  color: #ffffff;
+}
+
+.yta-track-delete-confirm:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.yta-track-delete-confirm:active:not(:disabled) {
+  border-color: #ffffff;
   color: #ffffff;
 }
 
@@ -426,10 +509,19 @@
   transform: scale(0.96);
 }
 
-.yta-overlay-close:active:not(:disabled),
+.yta-overlay-close:active:not(:disabled) {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
 .yta-track-delete:active:not(:disabled) {
   border-color: #ff0033;
   color: #ff0033;
+}
+
+.yta-track-delete-confirm:active:not(:disabled) {
+  border-color: #ffffff;
+  color: #ffffff;
 }
 
 .yta-track-delete:focus-visible {
@@ -483,8 +575,7 @@
   }
 
   .yta-player-thumbnail {
-    width: 80px;
-    height: 45px;
+    width: 72px;
   }
 
   .yta-player-title {
@@ -492,13 +583,23 @@
   }
 
   .yta-control {
-    padding: 7px;
-    font-size: 13px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .yta-control svg {
+    width: 20px;
+    height: 20px;
   }
 
   .yta-control-play {
-    padding: 9px;
-    font-size: 15px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .yta-control-play svg {
+    width: 22px;
+    height: 22px;
   }
 
   .yta-progress {
@@ -518,7 +619,16 @@
   }
 
   .yta-track-thumbnail {
-    width: 56px;
-    height: 32px;
+    width: 48px;
+  }
+
+  .yta-track-delete {
+    width: 28px;
+    height: 28px;
+  }
+
+  .yta-track-delete svg {
+    width: 16px;
+    height: 16px;
   }
 }
