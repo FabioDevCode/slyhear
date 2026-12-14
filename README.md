@@ -1,4 +1,4 @@
-# YouTube Audio Player (extension Chrome)
+# Slyhear (extension Chrome)
 
 Extension Chrome qui transforme YouTube en lecteur audio personnel : un overlay plein écran s'affiche par-dessus les pages YouTube avec un player audio et sa propre playlist de vidéos enregistrées.
 
@@ -14,13 +14,13 @@ Extension Chrome qui transforme YouTube en lecteur audio personnel : un overlay 
 
 ## Stack
 
-| Sujet | Choix |
-| --- | --- |
-| Plateforme | Chrome Extension Manifest V3 |
-| Langage | JavaScript vanilla (ES modules), zéro build, zéro dépendance |
-| UI | HTML/CSS, thème sombre type YouTube Music (noir `#0f0f0f`, rouge `#ff0033`), UI en français |
-| Stockage | IndexedDB (`yt-audio-player`, store `tracks`) + `chrome.storage.local` pour les préférences |
-| Lecture | Iframe masquée de la page de lecture YouTube (`/watch`), pilotage du `<video>` same-origin |
+| Sujet      | Choix                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| Plateforme | Chrome Extension Manifest V3                                                                |
+| Langage    | JavaScript vanilla (ES modules), zéro build, zéro dépendance                                |
+| UI         | HTML/CSS, thème sombre type YouTube Music (noir `#0f0f0f`, rouge `#ff0033`), UI en français |
+| Stockage   | IndexedDB (`yt-audio-player`, store `tracks`) + `chrome.storage.local` pour les préférences |
+| Lecture    | Iframe masquée de la page de lecture YouTube (`/watch`), pilotage du `<video>` same-origin  |
 
 ## Fonctionnalités livrées (v0.2.0)
 

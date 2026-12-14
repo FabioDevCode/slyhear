@@ -80,14 +80,14 @@ function buildOverlay() {
   logo.className = 'yta-overlay-logo';
   logo.append(icon('play'));
   const heading = document.createElement('h1');
-  heading.textContent = 'YouTube Audio Player';
+  heading.textContent = 'Slyhear';
   branding.append(logo, heading);
 
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'yta-overlay-close';
   close.title = 'Fermer le lecteur';
-  close.append(icon('close'), document.createTextNode('Fermer'));
+  close.append(icon('close'));
 
   header.append(branding, close);
   overlay.append(header);
