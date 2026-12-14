@@ -1,0 +1,79 @@
+/* Popup — thème sombre type YouTube Music. */
+
+body {
+  margin: 0;
+  background: #0f0f0f;
+  color: #ffffff;
+  font-family: "Roboto", "Arial", sans-serif;
+}
+
+.popup {
+  width: 300px;
+  box-sizing: border-box;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.popup-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.action-button {
+  padding: 10px 12px;
+  border: 1px solid #3d3d3d;
+  border-radius: 18px;
+  background: #272727;
+  color: #ffffff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.action-button:hover:not(:disabled) {
+  border-color: #ffffff;
+}
+
+.action-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.action-button-accent {
+  background: #ff0033;
+  border-color: #ff0033;
+}
+
+.action-button-accent:hover:not(:disabled) {
+  background: #cc0029;
+  border-color: #cc0029;
+}
+
+.action-subtext {
+  margin: 0;
+  font-size: 11px;
+  color: #aaaaaa;
+  line-height: 1.4;
+}
+
+.feedback {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #272727;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.feedback-accent {
+  background: #ff0033;
+}

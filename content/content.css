@@ -1,0 +1,120 @@
+/* Overlay plein écran et toast du content script — thème sombre YouTube Music. */
+
+.yta-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: none;
+  flex-direction: column;
+  background: #0f0f0f;
+  color: #ffffff;
+  font-family: "Roboto", "Arial", sans-serif;
+}
+
+.yta-overlay.yta-open {
+  display: flex;
+}
+
+.yta-no-scroll {
+  overflow: hidden !important;
+  height: 100% !important;
+}
+
+.yta-overlay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #272727;
+  background: #0f0f0f;
+  flex-shrink: 0;
+}
+
+.yta-overlay-branding {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.yta-overlay-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ff0033;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.yta-overlay-branding h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yta-overlay-close {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 1px solid #3d3d3d;
+  border-radius: 18px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.yta-overlay-close:hover {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-player-zone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.yta-placeholder {
+  margin: 0;
+  color: #aaaaaa;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Toast de confirmation (aucun alert() natif). */
+
+.yta-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  z-index: 2147483647;
+  padding: 12px 20px;
+  border-radius: 8px;
+  background: #272727;
+  color: #ffffff;
+  font-family: "Roboto", "Arial", sans-serif;
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.3s ease;
+}
+
+.yta-toast.yta-toast-highlight {
+  background: #ff0033;
+}
+
+.yta-toast.yta-toast-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
