@@ -8,7 +8,7 @@ Extension Chrome qui transforme YouTube en lecteur audio personnel : un overlay 
 - Le clic sur l'icône de l'extension ouvre un popup avec exactement deux fonctions :
   - **Afficher / Masquer le player** (bascule de l'overlay, n'interrompt jamais la lecture)
   - **Enregistrer cette vidéo** (ajoute la vidéo courante à la playlist, anti-doublons)
-- La lecture utilise le **player officiel YouTube (IFrame Player API)**, masqué derrière notre UI : la vidéo se charge, on n'affiche que nos contrôles.
+- La lecture utilise une **iframe masquée de la page de lecture YouTube** (same-origin), pilotée par son élément `<video>` : la vidéo se charge en arrière-plan, on n'affiche que nos contrôles.
 - Les pistes sont stockées dans **IndexedDB** (clé `videoId`, anti-doublons natif).
 - L'overlay mémorise son dernier état (ouvert/fermé) via `chrome.storage.local` ; le volume est aussi mémorisé.
 
@@ -20,7 +20,7 @@ Extension Chrome qui transforme YouTube en lecteur audio personnel : un overlay 
 | Langage | JavaScript vanilla (ES modules), zéro build, zéro dépendance |
 | UI | HTML/CSS, thème sombre type YouTube Music (noir `#0f0f0f`, rouge `#ff0033`), UI en français |
 | Stockage | IndexedDB (`yt-audio-player`, store `tracks`) + `chrome.storage.local` pour les préférences |
-| Lecture | YouTube IFrame Player API (player masqué, iframe 1×1 px hors champ) |
+| Lecture | Iframe masquée de la page de lecture YouTube (`/watch`), pilotage du `<video>` same-origin |
 
 ## Fonctionnalités livrées (v0.2.0)
 
@@ -36,6 +36,8 @@ Extension Chrome qui transforme YouTube en lecteur audio personnel : un overlay 
 
 ## Limites connues
 
+- Les publicités de la page masquée sont jouées comme lors d'une écoute normale.
+- Une seule lecture à la fois.
 - La lecture simultanée dans deux onglets YouTube n'est pas gérée : chaque onglet a son propre player, ils peuvent jouer en même temps.
 - Pas de reprise de lecture : à la sélection d'une piste, la lecture repart du début (`positionMs` est stocké mais pas encore exploité).
 - Pas de mode aléatoire, répétition, réordonnancement, import/export.
