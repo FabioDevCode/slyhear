@@ -4,7 +4,7 @@ Règles de travail pour l'agent de codage (Vibe Code). Ce fichier fait autorité
 
 ## Contexte
 
-Extension Chrome Manifest V3, usage personnel d'abord (publication Chrome Web Store envisagée plus tard). Elle transforme YouTube en player audio : overlay plein écran par-dessus `*.youtube.com/*`, playlist d'URLs de vidéos enregistrées (IndexedDB), lecture via une iframe masquée de la page de lecture YouTube, contrôlée par notre propre UI. L'utilisateur final ne veut pas toucher au code : chaque itération doit être testable en chargeant le dossier dans `chrome://extensions` en mode développeur.
+Extension Chrome **Slyhear** (le nom du produit, utilisé dans manifest.json, le popup et le README ; ne jamais le renommer sans demande explicite), Manifest V3, usage personnel d'abord (publication Chrome Web Store envisagée plus tard). Elle transforme YouTube en player audio : overlay plein écran par-dessus `*.youtube.com/*`, playlist d'URLs de vidéos enregistrées (IndexedDB), lecture via une iframe masquée de la page de lecture YouTube, contrôlée par notre propre UI. L'utilisateur final ne veut pas toucher au code : chaque itération doit être testable en chargeant le dossier dans `chrome://extensions` en mode développeur.
 
 ## Choix techniques non négociables
 
@@ -69,7 +69,8 @@ Thème sombre type YouTube Music : fond noir `#0f0f0f`, accents rouge `#ff0033`,
 - **Icône volume** : gris `#808080` (via `color` sur le contrôle, `fill="currentColor"`).
 - **Layout responsive de l'overlay** : sur grand écran (point de rupture à choisir autour de 900-1000 px, justifié dans la PR), deux colonnes — zone player à gauche, playlist à droite ; sous le point de rupture, empilement vertical (player en haut, playlist en dessous). **Aucun scroll de page dans les deux cas** : seule la liste de la playlist scrolle (`overflow-y: auto` interne).
 - **Miniatures carrées, source 16:9** : conteneur `aspect-ratio: 1`, image `object-fit: cover`, image toujours `https://i.ytimg.com/vi/<videoId>/mqdefault.jpg` (16:9 natif, sans bandes noires) — jamais `hqdefault.jpg` (4:3 avec bandes noires haut/bas). L'URL est dérivée du `videoId` au rendu, même pour les pistes déjà enregistrées.
-- **Cartes de la playlist : angles droits** (`border-radius: 0`).
+- **Cartes et conteneurs arrondis** : la playlist et les blocs de l'overlay utilisent des rayons doux (~8-18 px selon l'élément) ; les boutons d'icônes restent parfaitement ronds (50 %). Ne JAMAIS remettre d'angles droits sur les cartes.
+- **Scrollbar de la playlist masquée** (`scrollbar-width: none` + `::-webkit-scrollbar` masqué) : le défilement reste pleinement fonctionnel, seule la barre est invisible.
 - **Bouton de suppression** : confirmation en deux temps conservée ; texte du bouton de confirmation toujours lisible sur le rouge en survol ; icône poubelle (delete-outline) à l'état initial, close-rounded pendant la confirmation.
 
 ## Vérifications avant de terminer une itération
