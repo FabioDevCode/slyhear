@@ -76,9 +76,10 @@ function buildOverlay() {
 
   const branding = document.createElement('div');
   branding.className = 'yta-overlay-branding';
-  const logo = document.createElement('span');
+  const logo = document.createElement('img');
   logo.className = 'yta-overlay-logo';
-  logo.append(icon('play'));
+  logo.alt = 'Slyhear';
+  logo.src = chrome.runtime.getURL('icons/icon128.png');
   const heading = document.createElement('h1');
   heading.textContent = 'Slyhear';
   branding.append(logo, heading);

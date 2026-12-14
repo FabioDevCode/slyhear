@@ -38,23 +38,16 @@
   min-width: 0;
 }
 
+/* Logo : <img> 32×32 servie depuis l'extension (chrome.runtime.getURL),
+   dimensions explicites + aspect-ratio 1 : jamais déformée ni floue. */
 .yta-overlay-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 32px;
   height: 32px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #ff0033;
-  color: #ffffff;
+  object-fit: contain;
   flex-shrink: 0;
-}
-
-.yta-overlay-logo svg {
-  width: 18px;
-  height: 18px;
-  display: block;
 }
 
 .yta-overlay-branding h1 {
@@ -72,10 +65,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px;
+  width: 32px;
+  height: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
   border: 1px solid #808080;
-  border-radius: 18px;
+  border-radius: 50%;
   background: transparent;
   color: #808080;
   font-size: 14px;
