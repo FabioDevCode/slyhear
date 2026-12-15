@@ -467,6 +467,9 @@ async function deleteTrack(videoId) {
   confirmDeleteReset();
   renderPlayerZone();
   renderPlaylist();
+  // Mécanisme partagé de rafraîchissement d'état : le bouton « Enregistrer »
+  // in-page repasse à l'icône contour pour cette vidéo.
+  document.dispatchEvent(new CustomEvent('yta-tracks-changed'));
 }
 
 function requestDelete(videoId, button) {
