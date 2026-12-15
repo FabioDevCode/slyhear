@@ -738,8 +738,8 @@
   box-sizing: border-box;
   margin: 0 8px 0 0;
   border: none;
-  border-radius: 50%;
-  background: transparent;
+  border-radius: 80px;
+  background-color: rgba(255, 255, 255, 0.1);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -747,7 +747,7 @@
 }
 
 .yta-save-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.20);
 }
 
 .yta-save-icon {
