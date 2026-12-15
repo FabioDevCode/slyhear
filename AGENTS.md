@@ -58,6 +58,15 @@ IndexedDB `yt-audio-player`, store `tracks`, clé `videoId` :
 6. Mémorisation de l'état ouvert/fermé de l'overlay ; au premier chargement : fermé.
 7. Gestion d'erreur : vidéo indisponible → toast explicite, piste suivante ; si la piste en échec avait déjà commencé à jouer, la suivante démarre en lecture, sinon elle est chargée cued. Autoplay bloqué → toast « Clique sur play pour démarrer ».
 
+## Boutons injectés dans la page YouTube (points d'entrée in-page)
+
+En plus du popup, deux boutons vivent directement dans l'interface YouTube (module dédié, câblé comme les autres dans content.js) :
+
+1. **Bouton overlay dans le header** : bouton rond à droite du bouton profil (`avatar-btn`), style YouTube intégré (discret, icône via `chrome.runtime.getURL('icons/icon32.png')`, hover YouTube). Action : bascule de l'overlay par le chemin unique `setOverlayOpen` (donc fermeture = pause automatique). Le header survit aux navigations SPA : injection une fois avec garde idempotente, revérifiée sur `yt-navigate-finish`.
+2. **Bouton « Enregistrer » sous la vidéo** : pill (icône + libellé) insérée à GAUCHE du groupe like/dislike (`top-level-buttons-computed`), style YouTube intégré indiscernable des boutons natifs. Action : même chemin unique que le bouton du popup (anti-doublons, toast de confirmation). États : icône contour (non enregistrée) / icône remplie + tooltip « Déjà dans la playlist » (enregistrée) ; état lu dans IndexedDB, rafraîchi après enregistrement ET après suppression dans l'overlay. Ré-injection sur `yt-navigate-finish` et sur re-rendu de la rangée (observation de la zone).
+
+Règles : style des boutons aligné sur YouTube (pas de marque rouge), CSS scopé préfixe `yta-` avec resets explicites pour ne pas hériter des styles de page ni en perturber d'autres ; ancres introuvables (non connecté, redesign, A/B test) → bouton absent, AUCUNE erreur ; injection toujours idempotente ; les IDs d'ancrage sont des internes de YouTube et peuvent changer, l'extension doit fonctionner sans ces boutons.
+
 ## Style visuel (règles de design, à respecter à la lettre)
 
 Thème sombre type YouTube Music : fond noir `#0f0f0f`, accents rouge `#ff0033`, texte blanc, épuré, contrasté.
