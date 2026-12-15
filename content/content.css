@@ -50,11 +50,14 @@
   flex-shrink: 0;
 }
 
+/* Titre du header en « Medula One » (Google Fonts, injectée en <link> par
+   overlay.js) ; repli sur Roboto/Arial si la police ne charge pas. */
 .yta-overlay-branding h1 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0.3px;
+  font-family: "Medula One", "Roboto", "Arial", sans-serif;
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 0.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
