@@ -685,3 +685,86 @@
     overflow: hidden;
   }
 }
+
+/* ------------------------------------------- Boutons in-page (préfixe yta-) -- */
+/* Resets explicites : ces boutons vivent dans le DOM de YouTube et ne
+   doivent ni hériter de ses styles ni en perturber d'autres. */
+
+.yta-header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
+  margin: 0 8px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.yta-header-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.yta-header-btn-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Pill « Enregistrer » : mêmes dimensions et espacement que les boutons
+   natifs de la rangée like/dislike, indiscernable au premier regard. */
+
+.yta-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  margin: 0 8px 0 0;
+  border: none;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f1f1f1;
+  font-family: "Roboto", "Arial", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.yta-save-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.yta-save-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.yta-save-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.yta-save-label {
+  display: inline-block;
+  color: inherit;
+}
