@@ -337,9 +337,9 @@
 }
 
 /* Boutons de mode « boucle morceau » et « aléatoire » : côte à côte sous le
-   bouton play. Boutons carrés à icône seule (jamais ovale : dimensions
-   fixes + aspect-ratio 1), inactifs = gris #808080 (comme l'icône volume),
-   actifs = rouge #ff0033 (classe « active » togglée au clic). */
+   bouton play, parfaitement ronds (border-radius: 50 %). Inactifs = gris
+   #808080 (comme l'icône volume), actifs = rouge #ff0033 (classe « active »
+   togglée au clic). */
 .yta-modes {
   display: flex;
   align-items: center;
@@ -358,7 +358,7 @@
   padding: 0;
   box-sizing: border-box;
   border: 1px solid #3d3d3d;
-  border-radius: 12px;
+  border-radius: 50%;
   background: #272727;
   color: #808080;
   line-height: 1;
@@ -562,6 +562,17 @@
   outline-offset: 2px;
 }
 
+/* Focus programmatique d'ouverture sur le bouton play : visuellement
+   imperceptible (aucun anneau/outline/box-shadow). La classe est retirée
+   dès la première interaction ou la perte du focus, donc seuls les
+   focus clavier ultérieurs retrouvent leur anneau. Ne concerne AUCUN
+   autre état visuel (surlignage de la piste active, hover, etc.). */
+.yta-overlay .yta-control-play.yta-focus-silent,
+.yta-overlay .yta-control-play.yta-focus-silent:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .yta-overlay button,
 .yta-overlay [role="button"] {
   transition: background-color 0.15s ease, border-color 0.15s ease,
@@ -668,7 +679,7 @@
   .yta-mode {
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: 50%;
   }
 
   .yta-mode svg {

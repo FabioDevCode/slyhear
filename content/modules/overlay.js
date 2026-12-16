@@ -692,21 +692,54 @@ async function getStoredOpen() {
   return Boolean(stored[STORAGE_KEY]);
 }
 
-// Focus : à l'ouverture, focus programmatique sur le conteneur (premier
-// clic et raccourcis clavier immédiats) ; à la fermeture, focus restitué
-// à la page YouTube (bouton Slyhear du header s'il existe, sinon body) pour
-// que le premier clic dans la page interagisse directement. Aucun scroll.
-function applyOverlayFocus(open) {
-  if (open) {
-    getOverlay()?.focus({ preventScroll: true });
-    return;
-  }
+// Focus : à l'ouverture, focus programmatique sur le BOUTON PLAY (premier
+// clic ou Espace agit immédiatement), rendu visuellement imperceptible via
+// la classe « yta-focus-silent » (retirée dès que l'utilisateur interagit
+// ou que le bouton perd le focus — les focus ultérieurs au clavier gardent
+// leur anneau) ; à la fermeture, focus restitué à la page YouTube (bouton
+// Slyhear du header s'il existe, sinon body). Aucun scroll.
+function applyOverlayCloseFocus() {
   const headerButton = document.getElementById('yta-header-toggle');
   if (headerButton instanceof HTMLElement) {
     headerButton.focus({ preventScroll: true });
   } else if (document.body) {
     document.body.focus({ preventScroll: true });
   }
+}
+
+function focusPlayButton() {
+  const button = getPlayerZone()?.querySelector('.yta-control-play');
+  if (!(button instanceof HTMLElement)) return;
+  button.classList.add('yta-focus-silent');
+  const clearSilent = () => button.classList.remove('yta-focus-silent');
+  button.addEventListener('focusout', clearSilent, { once: true });
+  button.addEventListener('pointerdown', clearSilent, { once: true });
+  button.addEventListener('keydown', clearSilent, { once: true });
+  button.focus({ preventScroll: true });
+}
+
+// Pause de la vidéo de la page YouTube courante (élément <video> du document
+// principal, PAS celui de notre iframe masquée qui vit dans un autre
+// document) pour éviter la superposition d'audio avec le player de l'overlay.
+// Jamais de reprise automatique à la fermeture.
+function pausePageVideoIfNeeded() {
+  if (location.pathname !== '/watch') return;
+  const pageVideo = document.querySelector('video');
+  if (pageVideo && !pageVideo.paused) {
+    const result = pageVideo.pause();
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  }
+}
+
+// Comportement à l'ouverture de l'overlay (bouton Slyhear, popup, état
+// restauré) : auto-cue de la première piste si aucune n'est sélectionnée,
+// pause de la vidéo de la page, focus imperceptible sur le bouton play.
+function onOverlayOpened() {
+  if (currentIndex < 0 && !player.getCurrentVideoId() && tracks.length > 0) {
+    playTrackIndex(0, { autoplay: false });
+  }
+  pausePageVideoIfNeeded();
+  focusPlayButton();
 }
 
 async function setOverlayOpen(open) {
@@ -721,7 +754,11 @@ async function setOverlayOpen(open) {
   }
   overlay.classList.toggle('yta-open', open);
   document.documentElement.classList.toggle(NO_SCROLL_CLASS, open);
-  applyOverlayFocus(open);
+  if (open) {
+    onOverlayOpened();
+  } else {
+    applyOverlayCloseFocus();
+  }
   await chrome.storage.local.set({ [STORAGE_KEY]: open });
   return open;
 }
@@ -772,7 +809,7 @@ export async function initOverlay(deps) {
   overlay.classList.toggle('yta-open', open);
   document.documentElement.classList.toggle(NO_SCROLL_CLASS, open);
   if (open) {
-    applyOverlayFocus(true);
+    onOverlayOpened();
   }
   renderPlayerZone();
   renderPlaylist();
@@ -791,7 +828,7 @@ export async function onNavigate() {
   overlay.classList.toggle('yta-open', open);
   document.documentElement.classList.toggle(NO_SCROLL_CLASS, open);
   if (open) {
-    applyOverlayFocus(true);
+    onOverlayOpened();
   }
   return open;
 }
