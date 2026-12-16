@@ -26,8 +26,8 @@ function toggleSubtextFor(state) {
     return `En lecture : ${state.currentTrackTitle}`;
   }
   return state.overlayOpen
-    ? 'L\'overlay est actuellement affiché.'
-    : 'L\'overlay est actuellement masqué.';
+    ? 'L\'overlay est actuellement affiché'
+    : 'L\'overlay est actuellement masqué';
 }
 
 function setToggleState({ enabled, label, subtext }) {
@@ -68,18 +68,18 @@ async function queryState(tab) {
     } else {
       setSaveState({
         enabled: false,
-        subtext: 'Ouvrez une page vidéo YouTube (youtube.com/watch) pour enregistrer une vidéo.'
+        subtext: 'Ouvrez une page vidéo YouTube (youtube.com/watch) pour enregistrer une vidéo'
       });
     }
   } catch {
     setToggleState({
       enabled: false,
       label: 'Afficher / Masquer le player',
-      subtext: 'Rechargez la page YouTube pour activer l\'extension.'
+      subtext: 'Rechargez la page YouTube pour activer l\'extension'
     });
     setSaveState({
       enabled: false,
-      subtext: 'Rechargez la page YouTube pour activer l\'extension.'
+      subtext: 'Rechargez la page YouTube pour activer l\'extension'
     });
   }
 }
@@ -100,7 +100,7 @@ toggleButton.addEventListener('click', async () => {
     setToggleState({
       enabled: false,
       label: 'Afficher / Masquer le player',
-      subtext: 'Le content script ne répond plus, rechargez la page.'
+      subtext: 'Le content script ne répond plus, rechargez la page'
     });
   }
 });
@@ -129,11 +129,11 @@ saveButton.addEventListener('click', async () => {
     setToggleState({
       enabled: false,
       label: 'Afficher / Masquer le player',
-      subtext: 'Cette fonction est disponible uniquement sur youtube.com.'
+      subtext: 'Cette fonction est disponible uniquement sur youtube.com'
     });
     setSaveState({
       enabled: false,
-      subtext: 'Ouvrez une page youtube.com pour utiliser l\'extension.'
+      subtext: 'Ouvrez une page youtube.com pour utiliser l\'extension'
     });
     return;
   }
