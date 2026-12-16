@@ -30,9 +30,14 @@ function toggleSubtextFor(state) {
     : 'L\'overlay est actuellement masqué';
 }
 
-function setToggleState({ enabled, label, subtext }) {
+// JAMAIS textContent sur le bouton toggle : cela écraserait le SVG Slyhear.
+// L'état s'applique via la classe « active » + aria-label/title de l'action.
+function setToggleState({ enabled, open, subtext }) {
   toggleButton.disabled = !enabled;
-  toggleButton.textContent = label;
+  toggleButton.classList.toggle('active', Boolean(open));
+  const label = open ? 'Masquer le player' : 'Afficher le player';
+  toggleButton.setAttribute('aria-label', label);
+  toggleButton.title = label;
   toggleSubtext.textContent = subtext;
 }
 
@@ -55,7 +60,7 @@ async function queryState(tab) {
     }
     setToggleState({
       enabled: true,
-      label: state.overlayOpen ? 'Masquer le player' : 'Afficher le player',
+      open: state.overlayOpen,
       subtext: toggleSubtextFor(state)
     });
     if (state.isWatchPage) {
@@ -74,7 +79,7 @@ async function queryState(tab) {
   } catch {
     setToggleState({
       enabled: false,
-      label: 'Afficher / Masquer le player',
+      open: false,
       subtext: 'Rechargez la page YouTube pour activer l\'extension'
     });
     setSaveState({
@@ -92,14 +97,14 @@ toggleButton.addEventListener('click', async () => {
     if (response) {
       setToggleState({
         enabled: true,
-        label: response.overlayOpen ? 'Masquer le player' : 'Afficher le player',
+        open: response.overlayOpen,
         subtext: toggleSubtextFor(response)
       });
     }
   } catch {
     setToggleState({
       enabled: false,
-      label: 'Afficher / Masquer le player',
+      open: false,
       subtext: 'Le content script ne répond plus, rechargez la page'
     });
   }
@@ -128,7 +133,7 @@ saveButton.addEventListener('click', async () => {
   if (!tab || !YOUTUBE_URL_PATTERN.test(tab.url || '')) {
     setToggleState({
       enabled: false,
-      label: 'Afficher / Masquer le player',
+      open: false,
       subtext: 'Cette fonction est disponible uniquement sur youtube.com'
     });
     setSaveState({

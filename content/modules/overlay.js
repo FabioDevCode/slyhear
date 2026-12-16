@@ -7,6 +7,8 @@
 const OVERLAY_ID = 'yta-overlay';
 const NO_SCROLL_CLASS = 'yta-no-scroll';
 const STORAGE_KEY = 'overlayOpen';
+const REPEAT_ONE_KEY = 'repeatOne';
+const SHUFFLE_KEY = 'shuffle';
 const DELETE_CONFIRM_MS = 3000;
 
 let db = null;
@@ -15,6 +17,8 @@ let tracks = [];
 let currentIndex = -1;
 let confirmDeleteVideoId = null;
 let confirmDeleteTimer = null;
+let repeatOneActive = false;
+let shuffleActive = false;
 // True si la piste courante a atteint l'état PLAYING (1) : sert à décider,
 // en cas d'erreur du lecteur, si la piste suivante démarre en lecture ou
 // chargée en pause. Remis à false à chaque changement de piste.
@@ -29,7 +33,9 @@ const ICONS = {
   prev: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 17V7q0-.425.288-.712T6.5 6t.713.288T7.5 7v10q0 .425-.288.713T6.5 18t-.712-.288T5.5 17m11.45-.025l-6.2-4.15q-.225-.15-.337-.362T10.3 12t.113-.462t.337-.363l6.2-4.15q.125-.1.275-.125t.275-.025q.4 0 .7.275t.3.725v8.25q0 .45-.3.725t-.7.275q-.125 0-.275-.025t-.275-.125"/></svg>',
   close: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z"/></svg>',
   trash: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M7.616 20q-.672 0-1.144-.472T6 18.385V6H5V5h4v-.77h6V5h4v1h-1v12.385q0 .69-.462 1.153T16.384 20zM17 6H7v12.385q0 .269.173.442t.443.173h8.769q.23 0 .423-.192t.192-.424zM9.808 17h1V8h-1zm3.384 0h1V8h-1zM7 6v13z"/></svg>',
-  volume: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M19 11.975q0-2.075-1.1-3.787t-2.95-2.563q-.375-.175-.55-.537t-.05-.738q.15-.4.538-.575t.787 0Q18.1 4.85 19.55 7.063T21 11.974t-1.45 4.913t-3.875 3.287q-.4.175-.788 0t-.537-.575q-.125-.375.05-.737t.55-.538q1.85-.85 2.95-2.562t1.1-3.788M7 15H4q-.425 0-.712-.288T3 14v-4q0-.425.288-.712T4 9h3l3.3-3.3q.475-.475 1.088-.213t.612.938v11.15q0 .675-.612.938T10.3 18.3zm9.5-3q0 1.05-.475 1.988t-1.25 1.537q-.25.15-.513.013T14 15.1V8.85q0-.3.263-.437t.512.012q.775.625 1.25 1.575t.475 2"/></svg>'
+  volume: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M19 11.975q0-2.075-1.1-3.787t-2.95-2.563q-.375-.175-.55-.537t-.05-.738q.15-.4.538-.575t.787 0Q18.1 4.85 19.55 7.063T21 11.974t-1.45 4.913t-3.875 3.287q-.4.175-.788 0t-.537-.575q-.125-.375.05-.737t.55-.538q1.85-.85 2.95-2.562t1.1-3.788M7 15H4q-.425 0-.712-.288T3 14v-4q0-.425.288-.712T4 9h3l3.3-3.3q.475-.475 1.088-.213t.612.938v11.15q0 .675-.612.938T10.3 18.3zm9.5-3q0 1.05-.475 1.988t-1.25 1.537q-.25.15-.513.013T14 15.1V8.85q0-.3.263-.437t.512.012q.775.625 1.25 1.575t.475 2"/></svg>',
+  repeatOne: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Material Symbols by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m6.85 19l.85.85q.3.3.288.7t-.288.7q-.3.3-.712.313t-.713-.288L3.7 18.7q-.15-.15-.213-.325T3.426 18t.063-.375t.212-.325l2.575-2.575q.3-.3.713-.287t.712.312q.275.3.288.7t-.288.7l-.85.85H17v-3q0-.425.288-.712T18 13t.713.288T19 14v3q0 .825-.587 1.413T17 19zm10.3-12H7v3q0 .425-.288.713T6 11t-.712-.288T5 10V7q0-.825.588-1.412T7 5h10.15l-.85-.85q-.3-.3-.288-.7t.288-.7q.3-.3.712-.312t.713.287L20.3 5.3q.15.15.213.325t.062.375t-.062.375t-.213.325l-2.575 2.575q-.3.3-.712.288T16.3 9.25q-.275-.3-.288-.7t.288-.7z"/></svg>',
+  shuffle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!-- Icon from Font Awesome Solid by Dave Gandy - https://creativecommons.org/licenses/by/4.0/ --><path fill="currentColor" d="M467.8 98.4c12-5 25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64c-9.2 9.2-22.9 11.9-34.9 6.9S448 268.9 448 256v-32h-32c-10.1 0-19.6 4.7-25.6 12.8L358 280l-40-53.3l21.2-28.3c18.1-24.2 46.6-38.4 76.8-38.4h32v-32c0-12.9 7.8-24.6 19.8-29.6M218 360l40 53.3l-21.2 28.3C218.7 465.8 190.2 480 160 480H96c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c10.1 0 19.6-4.7 25.6-12.8zm284.6 174.6c-9.2 9.2-22.9 11.9-34.9 6.9S448 524.9 448 512v-32h-32c-30.2 0-58.7-14.2-76.8-38.4L185.6 236.8c-6-8.1-15.5-12.8-25.6-12.8H96c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c30.2 0 58.7 14.2 76.8 38.4l153.6 204.8c6 8.1 15.5 12.8 25.6 12.8h32v-32c0-12.9 7.8-24.6 19.8-29.6s25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64z"/></svg>'
 };
 
 function icon(name) {
@@ -90,6 +96,9 @@ function buildOverlay() {
   overlay.className = 'yta-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-label', 'Lecteur audio YouTube');
+  // Focus programmatique à l'ouverture : premier clic et raccourcis clavier
+  // (Échap, Espace, flèches) agissent immédiatement, sans clic préalable.
+  overlay.setAttribute('tabindex', '-1');
 
   const header = document.createElement('header');
   header.className = 'yta-overlay-header';
@@ -204,13 +213,38 @@ function isPlayingNow() {
   return state === 1 || state === 3;
 }
 
+// Piste au hasard pour le mode aléatoire : jamais la piste en cours, sauf
+// si la liste ne contient qu'une seule piste.
+function pickShuffleIndex() {
+  if (tracks.length <= 1) return 0;
+  let candidate = currentIndex;
+  while (candidate === currentIndex) {
+    candidate = Math.floor(Math.random() * tracks.length);
+  }
+  return candidate;
+}
+
 // Fin de piste (état ENDED) : la piste suivante démarre IMMÉDIATEMENT en
 // lecture, sans passer par isPlayingNow() — au moment du « ended » l'état
 // du player est ENDED (0), ni PLAYING ni BUFFERING, donc l'état ne dit rien
-// de l'intention de lecture. En fin de playlist : arrêt propre.
+// de l'intention de lecture.
+// Priorité : boucle morceau > aléatoire > enchaînement séquentiel avec
+// boucle de la liste (la dernière piste revient à la première en lecture).
 function playNextAfterEnded() {
+  if (repeatOneActive && currentIndex >= 0) {
+    player.seek(0);
+    player.play();
+    return;
+  }
+  if (shuffleActive && tracks.length > 0) {
+    playTrackIndex(pickShuffleIndex(), { autoplay: true });
+    return;
+  }
   if (currentIndex + 1 < tracks.length) {
     playTrackIndex(currentIndex + 1, { autoplay: true });
+  } else if (tracks.length > 0) {
+    // Boucle de la liste par défaut : retour à la première piste.
+    playTrackIndex(0, { autoplay: true });
   } else {
     stopPlayback();
   }
@@ -222,17 +256,30 @@ function playNext({ autoplay = null } = {}) {
     if (tracks.length > 0) playTrackIndex(0, { autoplay: false });
     return;
   }
+  const resolveAutoplay = autoplay === null ? isPlayingNow() : autoplay;
+  // Un « suivant » manuel passe toujours à une autre piste, même en boucle
+  // morceau ; en aléatoire, la piste est tirée au hasard.
+  if (shuffleActive) {
+    playTrackIndex(pickShuffleIndex(), { autoplay: resolveAutoplay });
+    return;
+  }
   if (currentIndex + 1 < tracks.length) {
-    playTrackIndex(currentIndex + 1, {
-      autoplay: autoplay === null ? isPlayingNow() : autoplay
-    });
+    playTrackIndex(currentIndex + 1, { autoplay: resolveAutoplay });
+  } else if (tracks.length > 0) {
+    // Ordre circulaire : « suivant » sur la dernière piste revient à la
+    // première.
+    playTrackIndex(0, { autoplay: resolveAutoplay });
   } else {
-    // Fin de playlist : arrêt propre.
     stopPlayback();
   }
 }
 
 function playPrevious() {
+  // En aléatoire, « précédent » tire aussi une piste au hasard.
+  if (shuffleActive && currentIndex >= 0) {
+    playTrackIndex(pickShuffleIndex(), { autoplay: isPlayingNow() });
+    return;
+  }
   if (currentIndex <= 0) return;
   playTrackIndex(currentIndex - 1, { autoplay: isPlayingNow() });
 }
@@ -335,7 +382,7 @@ function renderPlayerZone() {
   prev.className = 'yta-control';
   prev.append(icon('prev'));
   prev.title = 'Piste précédente';
-  prev.disabled = currentIndex <= 0;
+  prev.disabled = currentIndex <= 0 && !shuffleActive;
   prev.addEventListener('click', playPrevious);
 
   const playPause = document.createElement('button');
@@ -350,7 +397,9 @@ function renderPlayerZone() {
   next.className = 'yta-control';
   next.append(icon('next'));
   next.title = 'Piste suivante';
-  next.disabled = currentIndex < 0 || currentIndex + 1 >= tracks.length;
+  // Ordre circulaire : « suivant » sur la dernière piste revient à la
+  // première (et l'aléatoire tire au hasard) : toujours actif.
+  next.disabled = currentIndex < 0;
   next.addEventListener('click', playNext);
 
   const progress = document.createElement('div');
@@ -401,7 +450,61 @@ function renderPlayerZone() {
   volumeBox.append(volumeIcon, volumeBar);
 
   controls.append(prev, playPause, next, progress, volumeBox);
-  zone.append(info, controls);
+  zone.append(info, controls, buildModesRow());
+}
+
+// Boutons de mode « boucle morceau » et « aléatoire », côte à côte sous le
+// bouton play. Inactifs = gris (comme l'icône volume), actifs = rouge
+// #ff0033 (classe « active »). Préférences persistées dans
+// chrome.storage.local, inactives par défaut.
+function buildModesRow() {
+  const modes = document.createElement('div');
+  modes.className = 'yta-modes';
+
+  const repeat = document.createElement('button');
+  repeat.type = 'button';
+  repeat.className = 'yta-mode yta-mode-repeat';
+  repeat.setAttribute('aria-pressed', String(repeatOneActive));
+  repeat.append(icon('repeatOne'));
+  const applyRepeat = () => {
+    repeat.classList.toggle('active', repeatOneActive);
+    repeat.title = repeatOneActive
+      ? 'Désactiver la boucle du morceau'
+      : 'Boucler ce morceau';
+    repeat.setAttribute('aria-label', repeat.title);
+    repeat.setAttribute('aria-pressed', String(repeatOneActive));
+  };
+  applyRepeat();
+  repeat.addEventListener('click', async () => {
+    repeatOneActive = !repeatOneActive;
+    applyRepeat();
+    await chrome.storage.local.set({ [REPEAT_ONE_KEY]: repeatOneActive });
+    updatePlayerControls();
+  });
+
+  const shuffle = document.createElement('button');
+  shuffle.type = 'button';
+  shuffle.className = 'yta-mode yta-mode-shuffle';
+  shuffle.setAttribute('aria-pressed', String(shuffleActive));
+  shuffle.append(icon('shuffle'));
+  const applyShuffle = () => {
+    shuffle.classList.toggle('active', shuffleActive);
+    shuffle.title = shuffleActive
+      ? 'Désactiver la lecture aléatoire'
+      : 'Lecture aléatoire';
+    shuffle.setAttribute('aria-label', shuffle.title);
+    shuffle.setAttribute('aria-pressed', String(shuffleActive));
+  };
+  applyShuffle();
+  shuffle.addEventListener('click', async () => {
+    shuffleActive = !shuffleActive;
+    applyShuffle();
+    await chrome.storage.local.set({ [SHUFFLE_KEY]: shuffleActive });
+    updatePlayerControls();
+  });
+
+  modes.append(repeat, shuffle);
+  return modes;
 }
 
 // Mise à jour légère (appelée à chaque événement état/progression, au moins
@@ -419,9 +522,9 @@ function updatePlayerControls() {
     playPause.title = state.state === 1 ? 'Pause' : 'Lecture';
   }
   const prev = zone.querySelector('.yta-controls .yta-control:not(.yta-control-play)');
-  if (prev) prev.disabled = currentIndex <= 0;
+  if (prev) prev.disabled = currentIndex <= 0 && !shuffleActive;
   const next = zone.querySelectorAll('.yta-controls .yta-control')[2];
-  if (next) next.disabled = currentIndex < 0 || currentIndex + 1 >= tracks.length;
+  if (next) next.disabled = currentIndex < 0;
 
   const times = zone.querySelectorAll('.yta-progress-time');
   if (times.length === 2) {
@@ -553,6 +656,15 @@ function renderPlaylist() {
     item.append(thumbnail, meta, duration, remove);
     list.append(item);
   });
+
+  // Auto-scroll : l'entrée active reste visible à chaque changement de piste
+  // (clic, suivant/précédent, fin de piste, aléatoire). « nearest » dans le
+  // conteneur scrollable de la playlist uniquement — jamais de scroll de
+  // page (l'overlay est en fixed et la page en no-scroll).
+  const currentItem = currentIndex >= 0 ? list.children[currentIndex] : null;
+  if (currentItem) {
+    currentItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 }
 
 // Recharge les pistes depuis IndexedDB (appelé aussi après un enregistrement
@@ -580,6 +692,23 @@ async function getStoredOpen() {
   return Boolean(stored[STORAGE_KEY]);
 }
 
+// Focus : à l'ouverture, focus programmatique sur le conteneur (premier
+// clic et raccourcis clavier immédiats) ; à la fermeture, focus restitué
+// à la page YouTube (bouton Slyhear du header s'il existe, sinon body) pour
+// que le premier clic dans la page interagisse directement. Aucun scroll.
+function applyOverlayFocus(open) {
+  if (open) {
+    getOverlay()?.focus({ preventScroll: true });
+    return;
+  }
+  const headerButton = document.getElementById('yta-header-toggle');
+  if (headerButton instanceof HTMLElement) {
+    headerButton.focus({ preventScroll: true });
+  } else if (document.body) {
+    document.body.focus({ preventScroll: true });
+  }
+}
+
 async function setOverlayOpen(open) {
   const overlay = ensureOverlay();
   if (!open) {
@@ -592,6 +721,7 @@ async function setOverlayOpen(open) {
   }
   overlay.classList.toggle('yta-open', open);
   document.documentElement.classList.toggle(NO_SCROLL_CLASS, open);
+  applyOverlayFocus(open);
   await chrome.storage.local.set({ [STORAGE_KEY]: open });
   return open;
 }
@@ -631,10 +761,19 @@ export async function initOverlay(deps) {
 
   await refreshTracks();
 
+  // Préférences de lecture restaurées (inactives par défaut) avant le
+  // premier rendu, pour que les boutons de mode affichent l'état réel.
+  const storedPrefs = await chrome.storage.local.get([REPEAT_ONE_KEY, SHUFFLE_KEY]);
+  repeatOneActive = Boolean(storedPrefs[REPEAT_ONE_KEY]);
+  shuffleActive = Boolean(storedPrefs[SHUFFLE_KEY]);
+
   const open = await getStoredOpen();
   const overlay = ensureOverlay();
   overlay.classList.toggle('yta-open', open);
   document.documentElement.classList.toggle(NO_SCROLL_CLASS, open);
+  if (open) {
+    applyOverlayFocus(true);
+  }
   renderPlayerZone();
   renderPlaylist();
   return open;
@@ -651,6 +790,9 @@ export async function onNavigate() {
   const overlay = ensureOverlay();
   overlay.classList.toggle('yta-open', open);
   document.documentElement.classList.toggle(NO_SCROLL_CLASS, open);
+  if (open) {
+    applyOverlayFocus(true);
+  }
   return open;
 }
 
