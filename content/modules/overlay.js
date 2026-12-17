@@ -19,6 +19,12 @@ let confirmDeleteVideoId = null;
 let confirmDeleteTimer = null;
 let repeatOneActive = false;
 let shuffleActive = false;
+// Vue bibliothèque (liste d'archives) : jamais mémorisée, toujours fermée à
+// l'ouverture de l'overlay. tracks = liste ACTIVE jouable uniquement ;
+// libraryTracks = pistes archivées.
+let libraryView = false;
+let libraryTracks = [];
+let confirmDeleteInLibrary = false;
 // True si la piste courante a atteint l'état PLAYING (1) : sert à décider,
 // en cas d'erreur du lecteur, si la piste suivante démarre en lecture ou
 // chargée en pause. Remis à false à chaque changement de piste.
@@ -35,7 +41,10 @@ const ICONS = {
   trash: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M7.616 20q-.672 0-1.144-.472T6 18.385V6H5V5h4v-.77h6V5h4v1h-1v12.385q0 .69-.462 1.153T16.384 20zM17 6H7v12.385q0 .269.173.442t.443.173h8.769q.23 0 .423-.192t.192-.424zM9.808 17h1V8h-1zm3.384 0h1V8h-1zM7 6v13z"/></svg>',
   volume: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M19 11.975q0-2.075-1.1-3.787t-2.95-2.563q-.375-.175-.55-.537t-.05-.738q.15-.4.538-.575t.787 0Q18.1 4.85 19.55 7.063T21 11.974t-1.45 4.913t-3.875 3.287q-.4.175-.788 0t-.537-.575q-.125-.375.05-.737t.55-.538q1.85-.85 2.95-2.562t1.1-3.788M7 15H4q-.425 0-.712-.288T3 14v-4q0-.425.288-.712T4 9h3l3.3-3.3q.475-.475 1.088-.213t.612.938v11.15q0 .675-.612.938T10.3 18.3zm9.5-3q0 1.05-.475 1.988t-1.25 1.537q-.25.15-.513.013T14 15.1V8.85q0-.3.263-.437t.512.012q.775.625 1.25 1.575t.475 2"/></svg>',
   repeatOne: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Material Symbols by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m6.85 19l.85.85q.3.3.288.7t-.288.7q-.3.3-.712.313t-.713-.288L3.7 18.7q-.15-.15-.213-.325T3.426 18t.063-.375t.212-.325l2.575-2.575q.3-.3.713-.287t.712.312q.275.3.288.7t-.288.7l-.85.85H17v-3q0-.425.288-.712T18 13t.713.288T19 14v3q0 .825-.587 1.413T17 19zm10.3-12H7v3q0 .425-.288.713T6 11t-.712-.288T5 10V7q0-.825.588-1.412T7 5h10.15l-.85-.85q-.3-.3-.288-.7t.288-.7q.3-.3.712-.312t.713.287L20.3 5.3q.15.15.213.325t.062.375t-.062.375t-.213.325l-2.575 2.575q-.3.3-.712.288T16.3 9.25q-.275-.3-.288-.7t.288-.7z"/></svg>',
-  shuffle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!-- Icon from Font Awesome Solid by Dave Gandy - https://creativecommons.org/licenses/by/4.0/ --><path fill="currentColor" d="M467.8 98.4c12-5 25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64c-9.2 9.2-22.9 11.9-34.9 6.9S448 268.9 448 256v-32h-32c-10.1 0-19.6 4.7-25.6 12.8L358 280l-40-53.3l21.2-28.3c18.1-24.2 46.6-38.4 76.8-38.4h32v-32c0-12.9 7.8-24.6 19.8-29.6M218 360l40 53.3l-21.2 28.3C218.7 465.8 190.2 480 160 480H96c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c10.1 0 19.6-4.7 25.6-12.8zm284.6 174.6c-9.2 9.2-22.9 11.9-34.9 6.9S448 524.9 448 512v-32h-32c-30.2 0-58.7-14.2-76.8-38.4L185.6 236.8c-6-8.1-15.5-12.8-25.6-12.8H96c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c30.2 0 58.7 14.2 76.8 38.4l153.6 204.8c6 8.1 15.5 12.8 25.6 12.8h32v-32c0-12.9 7.8-24.6 19.8-29.6s25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64z"/></svg>'
+  shuffle: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!-- Icon from Font Awesome Solid by Dave Gandy - https://creativecommons.org/licenses/by/4.0/ --><path fill="currentColor" d="M467.8 98.4c12-5 25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64c-9.2 9.2-22.9 11.9-34.9 6.9S448 268.9 448 256v-32h-32c-10.1 0-19.6 4.7-25.6 12.8L358 280l-40-53.3l21.2-28.3c18.1-24.2 46.6-38.4 76.8-38.4h32v-32c0-12.9 7.8-24.6 19.8-29.6M218 360l40 53.3l-21.2 28.3C218.7 465.8 190.2 480 160 480H96c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c10.1 0 19.6-4.7 25.6-12.8zm284.6 174.6c-9.2 9.2-22.9 11.9-34.9 6.9S448 524.9 448 512v-32h-32c-30.2 0-58.7-14.2-76.8-38.4L185.6 236.8c-6-8.1-15.5-12.8-25.6-12.8H96c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c30.2 0 58.7 14.2 76.8 38.4l153.6 204.8c6 8.1 15.5 12.8 25.6 12.8h32v-32c0-12.9 7.8-24.6 19.8-29.6s25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64z"/></svg>',
+  library: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Lucide by Lucide Contributors - https://github.com/lucide-icons/lucide/blob/main/LICENSE --><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16 6l4 14M12 6v14M8 8v12M4 4v16"/></svg>',
+  archive: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Lucide by Lucide Contributors - https://github.com/lucide-icons/lucide/blob/main/LICENSE --><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5v14m18-7H7m8 6l6-6l-6-6"/></svg>',
+  plus: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Icon from Material Symbols by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="M11 13H5v-2h6V5h2v6h6v2h-6v6h-2z"/></svg>'
 };
 
 function icon(name) {
@@ -119,13 +128,28 @@ function buildOverlay() {
   close.title = 'Fermer le lecteur';
   close.append(icon('close'));
 
-  header.append(branding, close);
+  // Bouton « bibliothèque » : mêmes conventions que le bouton fermer
+  // (32×32, rond), aligné avec lui dans le header. Deux états : inactif
+  // gris / actif rouge #ff0033 (classe « active »).
+  const library = document.createElement('button');
+  library.type = 'button';
+  library.className = 'yta-overlay-lib';
+  library.title = 'Bibliothèque';
+  library.setAttribute('aria-label', 'Bibliothèque');
+  library.append(icon('library'));
+
+  const actions = document.createElement('div');
+  actions.className = 'yta-overlay-actions';
+  actions.append(library, close);
+
+  header.append(branding, actions);
   overlay.append(header);
 
   const zone = document.createElement('main');
   zone.className = 'yta-player-zone';
   overlay.append(zone);
   overlay.append(buildPlaylistSection());
+  overlay.append(buildLibrarySection());
 
   return overlay;
 }
@@ -150,6 +174,29 @@ function buildPlaylistSection() {
   return section;
 }
 
+// Vue bibliothèque : grille de pistes archivées, NON cliquables pour la
+// lecture. Le player masqué est indépendant de l'UI : la lecture en cours
+// continue pendant cette vue.
+function buildLibrarySection() {
+  const section = document.createElement('section');
+  section.className = 'yta-library';
+  section.setAttribute('aria-label', 'Bibliothèque');
+
+  const title = document.createElement('h2');
+  title.className = 'yta-playlist-title';
+  title.textContent = 'Bibliothèque';
+
+  const empty = document.createElement('p');
+  empty.className = 'yta-library-empty';
+  empty.textContent = 'La bibliothèque est vide. Archivez des pistes depuis la playlist pour les conserver ici sans les jouer.';
+
+  const grid = document.createElement('ul');
+  grid.className = 'yta-library-grid';
+
+  section.append(title, empty, grid);
+  return section;
+}
+
 function getOverlay() {
   return document.getElementById(OVERLAY_ID);
 }
@@ -166,6 +213,27 @@ function getPlaylistEmpty() {
   return getOverlay()?.querySelector('.yta-playlist-empty') || null;
 }
 
+function getLibraryGrid() {
+  return getOverlay()?.querySelector('.yta-library-grid') || null;
+}
+
+function getLibraryEmpty() {
+  return getOverlay()?.querySelector('.yta-library-empty') || null;
+}
+
+// Bascule de vue player ↔ bibliothèque. La vue bibliothèque n'est jamais
+// mémorisée : setLibraryView(false) est forcé à chaque ouverture.
+function setLibraryView(open) {
+  libraryView = open;
+  confirmDeleteReset();
+  const overlay = getOverlay();
+  if (!overlay) return;
+  overlay.classList.toggle('yta-library-view', open);
+  const button = overlay.querySelector('.yta-overlay-lib');
+  if (button) button.classList.toggle('active', open);
+  renderLibrary();
+}
+
 function ensureOverlay() {
   let overlay = getOverlay();
   if (!overlay) {
@@ -173,6 +241,9 @@ function ensureOverlay() {
     overlay = buildOverlay();
     overlay.querySelector('.yta-overlay-close').addEventListener('click', () => {
       setOverlayOpen(false);
+    });
+    overlay.querySelector('.yta-overlay-lib').addEventListener('click', () => {
+      setLibraryView(!libraryView);
     });
     document.documentElement.append(overlay);
     bindPlayerEvents();
@@ -546,10 +617,33 @@ function updatePlayerControls() {
 
 function confirmDeleteReset() {
   confirmDeleteVideoId = null;
+  confirmDeleteInLibrary = false;
   if (confirmDeleteTimer) {
     clearTimeout(confirmDeleteTimer);
     confirmDeleteTimer = null;
   }
+}
+
+// Confirmation en deux clics partagée : liste active (suppression définitive)
+// et bibliothèque (suppression définitive également).
+function requestDelete(videoId, button, inLibrary = false) {
+  if (confirmDeleteVideoId !== videoId || confirmDeleteInLibrary !== inLibrary) {
+    confirmDeleteReset();
+    confirmDeleteVideoId = videoId;
+    confirmDeleteInLibrary = inLibrary;
+    button.classList.add('yta-track-delete-confirm');
+    button.textContent = '';
+    button.append(icon('close'));
+    button.title = 'Confirmer la suppression';
+    confirmDeleteTimer = setTimeout(() => {
+      confirmDeleteReset();
+      if (inLibrary) renderLibrary();
+      else renderPlaylist();
+    }, DELETE_CONFIRM_MS);
+    return;
+  }
+  if (inLibrary) deleteLibraryTrack(videoId);
+  else deleteTrack(videoId);
 }
 
 async function deleteTrack(videoId) {
@@ -573,23 +667,6 @@ async function deleteTrack(videoId) {
   // Mécanisme partagé de rafraîchissement d'état : le bouton « Enregistrer »
   // in-page repasse à l'icône contour pour cette vidéo.
   document.dispatchEvent(new CustomEvent('yta-tracks-changed'));
-}
-
-function requestDelete(videoId, button) {
-  if (confirmDeleteVideoId !== videoId) {
-    confirmDeleteReset();
-    confirmDeleteVideoId = videoId;
-    button.classList.add('yta-track-delete-confirm');
-    button.textContent = '';
-    button.append(icon('close'));
-    button.title = 'Confirmer la suppression';
-    confirmDeleteTimer = setTimeout(() => {
-      confirmDeleteReset();
-      renderPlaylist();
-    }, DELETE_CONFIRM_MS);
-    return;
-  }
-  deleteTrack(videoId);
 }
 
 function renderPlaylist() {
@@ -644,6 +721,18 @@ function renderPlaylist() {
       requestDelete(track.videoId, remove);
     });
 
+    // Bouton « archiver » à GAUCHE de la poubelle : retire de la liste
+    // active et place en bibliothèque (sans suppression).
+    const archive = document.createElement('button');
+    archive.type = 'button';
+    archive.className = 'yta-track-action yta-track-archive';
+    archive.append(icon('archive'));
+    archive.title = 'Archiver dans la bibliothèque';
+    archive.addEventListener('click', (event) => {
+      event.stopPropagation();
+      archiveTrack(track.videoId);
+    });
+
     const play = () => playTrackIndex(index);
     item.addEventListener('click', play);
     item.addEventListener('keydown', (event) => {
@@ -653,7 +742,7 @@ function renderPlaylist() {
       }
     });
 
-    item.append(thumbnail, meta, duration, remove);
+    item.append(thumbnail, meta, duration, archive, remove);
     list.append(item);
   });
 
@@ -667,16 +756,127 @@ function renderPlaylist() {
   }
 }
 
+// ------------------------------------------------------------- Bibliothèque
+
+// Archive (liste active → bibliothèque). Si la piste archivée est EN COURS
+// de lecture : arrêt net et piste suivante (même logique que la suppression
+// de la piste en cours).
+async function archiveTrack(videoId) {
+  const removedIndex = findIndexByVideoId(videoId);
+  if (removedIndex < 0) return;
+  const wasCurrent = removedIndex === currentIndex;
+  await db.moveTrackToList(videoId, 'bibliothèque');
+  confirmDeleteReset();
+  await refreshTracks();
+  if (wasCurrent) {
+    if (removedIndex < tracks.length) {
+      playTrackIndex(removedIndex);
+    } else {
+      stopPlayback();
+    }
+  }
+  document.dispatchEvent(new CustomEvent('yta-tracks-changed'));
+}
+
+// Restauration (bibliothèque → liste active) : l'élément quitte la vue
+// bibliothèque, la liste active se met à jour.
+async function restoreTrack(videoId) {
+  await db.moveTrackToList(videoId, 'active');
+  confirmDeleteReset();
+  await refreshTracks();
+  document.dispatchEvent(new CustomEvent('yta-tracks-changed'));
+}
+
+// Suppression DÉFINITIVE depuis la bibliothèque (par videoId, inchangé).
+async function deleteLibraryTrack(videoId) {
+  await db.deleteTrack(videoId);
+  libraryTracks = libraryTracks.filter((track) => track.videoId !== videoId);
+  confirmDeleteReset();
+  renderLibrary();
+  document.dispatchEvent(new CustomEvent('yta-tracks-changed'));
+}
+
+// Rendu de la grille bibliothèque : même design que la playlist (miniature
+// carrée, titre, chaîne, durée), éléments NON cliquables pour la lecture.
+// Boutons par élément : « + » (retour en liste active) à GAUCHE de la
+// poubelle (suppression définitive, confirmation deux clics).
+function renderLibrary() {
+  const grid = getLibraryGrid();
+  const empty = getLibraryEmpty();
+  if (!grid || !empty) return;
+
+  libraryTracks.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+  grid.textContent = '';
+  empty.hidden = libraryTracks.length > 0;
+
+  libraryTracks.forEach((track) => {
+    const item = document.createElement('li');
+    item.className = 'yta-track yta-lib-card';
+
+    const thumbnail = document.createElement('img');
+    thumbnail.className = 'yta-lib-thumbnail';
+    thumbnail.alt = '';
+    thumbnail.loading = 'lazy';
+    thumbnail.src = `https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`;
+
+    const meta = document.createElement('div');
+    meta.className = 'yta-track-meta';
+    const title = document.createElement('p');
+    title.className = 'yta-track-title';
+    title.textContent = track.title || track.videoId;
+    const channel = document.createElement('p');
+    channel.className = 'yta-track-channel';
+    channel.textContent = track.channel || '';
+    meta.append(title, channel);
+
+    const footer = document.createElement('div');
+    footer.className = 'yta-lib-footer';
+
+    const duration = document.createElement('span');
+    duration.className = 'yta-lib-duration';
+    duration.textContent = formatTime(track.durationSec);
+
+    const actions = document.createElement('div');
+    actions.className = 'yta-lib-actions';
+
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'yta-track-action yta-lib-restore';
+    plus.append(icon('plus'));
+    plus.title = 'Remettre dans la liste active';
+    plus.addEventListener('click', () => {
+      restoreTrack(track.videoId);
+    });
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'yta-track-delete';
+    remove.append(icon('trash'));
+    remove.title = 'Supprimer définitivement';
+    remove.addEventListener('click', () => {
+      requestDelete(track.videoId, remove, true);
+    });
+
+    actions.append(plus, remove);
+    footer.append(duration, actions);
+    item.append(thumbnail, meta, footer);
+    grid.append(item);
+  });
+}
+
 // Recharge les pistes depuis IndexedDB (appelé aussi après un enregistrement
 // depuis le popup pour rafraîchir la liste en direct).
 export async function refreshTracks() {
   if (!db) return;
-  tracks = await db.getAllTracks();
+  const all = await db.getAllTracks();
+  tracks = all.filter((track) => track.list !== 'bibliothèque');
+  libraryTracks = all.filter((track) => track.list === 'bibliothèque');
   const playingId = player.getCurrentVideoId();
   currentIndex = playingId ? findIndexByVideoId(playingId) : -1;
   if (getOverlay()) {
     renderPlayerZone();
     renderPlaylist();
+    renderLibrary();
   }
 }
 
@@ -735,6 +935,9 @@ function pausePageVideoIfNeeded() {
 // restauré) : auto-cue de la première piste si aucune n'est sélectionnée,
 // pause de la vidéo de la page, focus imperceptible sur le bouton play.
 function onOverlayOpened() {
+  // À l'ouverture, TOUJOURS la vue player (la vue bibliothèque n'est jamais
+  // mémorisée).
+  setLibraryView(false);
   if (currentIndex < 0 && !player.getCurrentVideoId() && tracks.length > 0) {
     playTrackIndex(0, { autoplay: false });
   }
@@ -813,6 +1016,7 @@ export async function initOverlay(deps) {
   }
   renderPlayerZone();
   renderPlaylist();
+  renderLibrary();
   return open;
 }
 

@@ -90,6 +90,8 @@ function setSaveButtonState(button, saved) {
 
 // État initial depuis IndexedDB pour la vidéo courante (silencieux hors page
 // vidéo ou en cas d'erreur de base : l'icône reste « non enregistrée »).
+// La coche reflète la présence dans la liste ACTIVE uniquement : une vidéo
+// en bibliothèque affiche l'état normal.
 async function refreshSaveButtonState() {
   const button = getSaveButton();
   if (!button) return;
@@ -100,7 +102,8 @@ async function refreshSaveButtonState() {
   }
   let saved = false;
   try {
-    saved = Boolean(await db.getTrack(videoId));
+    const track = await db.getTrack(videoId);
+    saved = Boolean(track && track.list !== 'bibliothèque');
   } catch {
     saved = false;
   }
