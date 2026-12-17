@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Slyhear",
-  "description": "Transforme YouTube en lecteur audio : overlay plein écran et playlist de vidéos enregistrées.",
+  "description": "YouTube en lecteur audio",
   "version": "0.2.0",
   "permissions": ["storage"],
   "host_permissions": [
