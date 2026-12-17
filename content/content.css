@@ -588,6 +588,56 @@
   color: #ff0033;
 }
 
+/* Groupe d'actions du header : bouton « bibliothèque » aligné avec le
+   bouton fermer, mêmes conventions de dimensions/rond. */
+.yta-overlay-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Bouton « bibliothèque » : deux états, inactif gris / actif rouge #ff0033
+   (classe « active »). */
+.yta-overlay-lib {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid #808080;
+  border-radius: 50%;
+  background: transparent;
+  color: #808080;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.yta-overlay-lib svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.yta-overlay-lib:hover {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-overlay-lib.active {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-overlay-lib.active:hover {
+  border-color: #ffffff;
+  color: #ff0033;
+}
+
 .yta-track-delete:active:not(:disabled) {
   border-color: #ff0033;
   color: #ff0033;
@@ -599,6 +649,47 @@
 }
 
 .yta-track-delete:focus-visible {
+  outline: 2px solid #ff0033;
+  outline-offset: 2px;
+}
+
+/* Boutons d'action secondaires (« archiver » dans la playlist, « + » dans la
+   bibliothèque) : mêmes dimensions/rond et mêmes états hover que la
+   poubelle, icône seule. */
+.yta-track-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid #3d3d3d;
+  border-radius: 50%;
+  background: transparent;
+  color: #aaaaaa;
+  cursor: pointer;
+}
+
+.yta-track-action svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.yta-track-action:hover {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-track-action:active:not(:disabled) {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-track-action:focus-visible {
   outline: 2px solid #ff0033;
   outline-offset: 2px;
 }
@@ -713,6 +804,16 @@
   }
 
   .yta-track-delete svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .yta-track-action {
+    width: 28px;
+    height: 28px;
+  }
+
+  .yta-track-action svg {
     width: 16px;
     height: 16px;
   }
@@ -833,4 +934,142 @@
   width: 32px;
   height: 32px;
   fill: currentColor;
+}
+
+/* ------------------------------------------------------------------ */
+/* Itération 5 : bibliothèque (liste d'archives).                     */
+/* ------------------------------------------------------------------ */
+
+/* Vue bibliothèque : zone player et playlist masquées via display: none.
+   La lecture en cours CONTINUE — le player masqué vit hors de l'overlay
+   (iframe attachée à document.documentElement) et n'est jamais touché
+   pour cette vue. */
+.yta-overlay.yta-library-view .yta-player-zone,
+.yta-overlay.yta-library-view .yta-playlist {
+  display: none;
+}
+
+.yta-library {
+  display: none;
+}
+
+.yta-overlay.yta-library-view .yta-library {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 32px 24px;
+  box-sizing: border-box;
+}
+
+.yta-library-empty {
+  margin: 24px 0;
+  color: #aaaaaa;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* Grille 3 colonnes, scroll interne uniquement (jamais de scroll de page :
+   l'overlay est en fixed et la page en no-scroll). Points de rupture :
+   900 px = 3 cartes d'environ 280 px restent lisibles (miniature carrée
+   + deux lignes de texte) ; 560 px = 2 cartes deviennent trop étroites
+   pour un titre tronqué correct, on passe à 1 colonne. */
+.yta-library-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  overflow-y: auto;
+  min-height: 0;
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: #3d3d3d transparent;
+  overscroll-behavior: contain;
+}
+
+.yta-library-grid::-webkit-scrollbar {
+  width: 10px;
+}
+
+.yta-library-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.yta-library-grid::-webkit-scrollbar-thumb {
+  background: #3d3d3d;
+  border-radius: 5px;
+  border: 2px solid #0f0f0f;
+}
+
+.yta-library-grid::-webkit-scrollbar-thumb:hover {
+  background: #5a5a5a;
+}
+
+@media (max-width: 900px) {
+  .yta-library-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .yta-library-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Carte bibliothèque : même design que la playlist (miniature carrée,
+   titre, chaîne, durée), empilée en colonne, NON cliquable (pas de
+   curseur main). */
+.yta-lib-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  cursor: default;
+}
+
+.yta-lib-thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.yta-lib-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yta-lib-duration {
+  display: inline-block;
+  font-size: 12px;
+  color: #aaaaaa;
+  flex-shrink: 0;
+}
+
+.yta-lib-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* En vue bibliothèque sur grand écran, la grille occupe toute la largeur
+   (les colonnes player/playlist sont masquées). */
+@media (min-width: 960px) {
+  .yta-overlay.yta-library-view.yta-open {
+    grid-template-columns: 1fr;
+  }
+
+  .yta-library {
+    grid-column: 1 / -1;
+  }
 }
