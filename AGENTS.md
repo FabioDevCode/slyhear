@@ -37,8 +37,9 @@ Extension Chrome **Slyhear** (le nom du produit, utilisé dans manifest.json, le
 IndexedDB `yt-audio-player`, store `tracks`, clé `videoId` :
 
 ```text
-{ videoId, url, title, channel, thumbnail, durationSec, addedAt, positionMs }
+{ videoId, url, title, channel, thumbnail, durationSec, addedAt, positionMs, list }
 ```
+Champ `list` : `'active'` (liste jouable) ou `'bibliothèque'` (archives). Défaut : `'active'`. Une vidéo (clé `videoId`) n'existe que dans UNE seule liste à la fois ; les pistes existantes sans champ sont migrées en `'active'` à l'ouverture de la base. Un déplacement de liste = changement de ce champ (via une fonction dédiée du genre `moveTrackToList`).
 
 `chrome.storage.local` : préférences UI uniquement (overlay ouvert/fermé, volume, boucle morceau, aléatoire).
 
@@ -62,6 +63,13 @@ IndexedDB `yt-audio-player`, store `tracks`, clé `videoId` :
 5. Anti-doublons à l'enregistrement (clé `videoId`) + toast de confirmation.
 6. Mémorisation de l'état ouvert/fermé de l'overlay ; au premier chargement : fermé.
 7. Gestion d'erreur : vidéo indisponible → toast explicite, piste suivante ; si la piste en échec avait déjà commencé à jouer, la suivante démarre en lecture, sinon elle est chargée cued. Autoplay bloqué → toast « Clique sur play pour démarrer ».
+8. **Bibliothèque (liste d'archives)** :
+   - une seule liste jouable : `'active'`. La bibliothèque sert à conserver des sons sans les jouer ;
+   - bouton dans le header de l'overlay (icône Lucide « bibliothèque », deux états inactif gris / actif rouge, classe `active`) qui bascule l'affichage : vue player (zone player + playlist à droite) ↔ vue bibliothèque ; à l'ouverture de l'overlay, TOUJOURS la vue player ;
+   - vue bibliothèque : zone player masquée (`display: none`, la lecture en cours CONTINUE, le player masqué est indépendant de la zone UI), liste en grille 3 colonnes (responsive : 2 puis 1 colonne selon la largeur), scroll interne uniquement, état vide dédié en français ; les éléments ne sont PAS cliquables pour la lecture ;
+   - élément de bibliothèque : même design que la playlist (miniature carrée, titre, chaîne, durée) + bouton poubelle (suppression DÉFINITIVE, confirmation deux clics) + bouton « + » (SVG fourni) à GAUCHE de la poubelle = bascule vers la liste active (l'élément quitte la vue) ;
+   - élément de liste active : bouton « archiver » (SVG Lucide fourni) à gauche de la poubelle = retire de la liste active et place en bibliothèque ; si la piste archivée est EN COURS de lecture → arrêt net et piste suivante (même logique que la suppression de la piste en cours) ;
+   - enregistrer une vidéo déjà en bibliothèque (popup ou bouton in-page) → bascule dans la liste active, feedback « Ajouté » ; l'état « coche » du bouton in-page reflète la présence dans la liste ACTIVE uniquement ; l'événement `yta-tracks-changed` rafraîchit playlist, bibliothèque et bouton in-page.
 
 ## Boutons injectés dans la page YouTube (points d'entrée in-page)
 
@@ -79,7 +87,7 @@ Thème sombre type YouTube Music : fond noir `#0f0f0f`, accents rouge `#ff0033`,
 - **Popup** : grande pastille ronde (~300 px), titre « Slyhear » en Medula One. Le bouton d'affichage du player est une pastille ronde contenant le logo Slyhear en SVG inline (grille 128) : l'état ouvert/fermé se reflète par la classe `active` (styles CSS dédiés) appliquée/retirée par le JS, plus l'aria-label/title et le sous-texte, **JAMAIS via `textContent` sur ce bouton** (cela écraserait le SVG). Le bouton « Enregistrer cette vidéo » garde son libellé texte. Le popup reste stateless avec exactement deux boutons (règle fonctionnelle inchangée).
 - **Logo du header de l'overlay** (`yta-overlay-logo`) : une balise `<img>` de 32×32 px pointant sur `icons/icon128.png`, servie via `chrome.runtime.getURL()` ; le dossier `icons/*.png` est exposé dans `web_accessible_resources` (matches `*.youtube.com/*`) à cet effet.
 - **Typographie (exception validée)** : la police Google « Medula One » est autorisée pour le titre du header de l'overlay ET pour le titre du popup (demandes explicites de l'utilisateur). Implémentation de référence : dans l'overlay, injection idempotente d'un `<link>` (id `yta-font-medula-one`, preconnect, `display=swap`) dans le `<head>` depuis le JS ; dans le popup (page d'extension), balises `<link>` Google Fonts (preconnect + stylesheet) directement dans `popup.html` ; pile de repli Roboto/Arial/sans-serif ; jamais de `@import` distant dans content.css (bloqué en MV3). Aucune autre police distante ni aucun autre élément en Medula One sans demande explicite. Si publication Web Store un jour : envisager l'auto-hébergement du woff2 dans l'extension.
-- **Iconographie : uniquement des SVG inline** (Material Symbols, famille « rounded », catalogue https://icones.js.org/). **Jamais d'emoji, jamais de police d'icônes, jamais d'icône chargée à distance** : `<svg>` inline avec `fill="currentColor"`, dimensionnés par CSS. Références approuvées : play-arrow-rounded, pause-rounded, skip-next-rounded, skip-previous-rounded, close-rounded (fermeture), delete-outline (suppression), volume-up-rounded (volume). Exception validée (demande utilisateur) : l'icône « aléatoire » est un SVG Font Awesome Solid (licence CC BY 4.0, `viewBox` 640, attribution conservée en commentaire).
+- **Iconographie : uniquement des SVG inline** (Material Symbols, famille « rounded », catalogue https://icones.js.org/). **Jamais d'emoji, jamais de police d'icônes, jamais d'icône chargée à distance** : `<svg>` inline avec `fill="currentColor"`, dimensionnés par CSS. Références approuvées : play-arrow-rounded, pause-rounded, skip-next-rounded, skip-previous-rounded, close-rounded (fermeture), delete-outline (suppression), volume-up-rounded (volume). Exception validée (demande utilisateur) : l'icône « aléatoire » est un SVG Font Awesome Solid (licence CC BY 4.0, `viewBox` 640, attribution conservée en commentaire) ; icônes Lucide validées (stroke, licence ISC, attribution conservée) : « archiver » (flèche vers la ligne) et « bibliothèque » (série de livres, bouton du header).
 - **Boutons d'icônes parfaitement ronds en toute circonstance** : dimensions fixes, `aspect-ratio: 1`, `display: inline-flex`, centrage de l'icône ; jamais ovale, y compris au survol et au changement play ↔ pause.
 - **Barres de progression et de volume style YouTube** : piste grise de fond ; portion rouge `#ff0033` par-dessus qui suit la valeur ; curseur rond rouge ; aucune régression du clic (seek / setVolume).
 - **Bouton « Fermer » de l'overlay** (`yta-overlay-close`) : dimensions fixes 32×32 px ; texte ET bordure en gris `#808080` par défaut ; au survol, texte et bordure passent au rouge `#ff0033`.
