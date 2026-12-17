@@ -2,11 +2,11 @@
 
 /* Police « Medula One » auto-hébergée (subset latin, licence SIL OFL — voir
    assets/fonts/OFL.txt). Le chemin relatif résout vers l'URL de l'extension
-   équivalente à chrome.runtime.getURL('assets/fonts/medula-one-regular.woff2'),
+   URL absolue via la substitution chrome-extension://__MSG_@@extension_id__/ (une URL relative ne se résout pas depuis le contexte de la page YouTube),
    ressource exposée dans web_accessible_resources pour la page YouTube. */
 @font-face {
   font-family: "Medula One";
-  src: url("../assets/fonts/medula-one-regular.woff2") format("woff2");
+  src: url("chrome-extension://__MSG_@@extension_id__/assets/fonts/medula-one-regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
