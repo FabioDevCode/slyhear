@@ -21,7 +21,7 @@ Extension Chrome qui transforme YouTube en lecteur audio personnel : un overlay 
 | Langage    | JavaScript vanilla (ES modules), zéro build, zéro dépendance                                |
 | UI         | HTML/CSS, thème sombre type YouTube Music (noir `#0f0f0f`, rouge `#ff0033`), UI en français |
 | Icônes     | SVG inline (Material Symbols + SVG personnalisés), jamais d'emoji ni de police d'icônes      |
-| Typo       | Roboto partout, « Medula One » (Google Fonts) pour le titre de l'overlay et du popup         |
+| Typo       | Roboto partout, « Medula One » auto-hébergée (`assets/fonts/`, licence SIL OFL) pour le titre de l'overlay et du popup |
 | Stockage   | IndexedDB (`yt-audio-player`, store `tracks`) + `chrome.storage.local` pour les préférences |
 | Lecture    | Iframe masquée de la page de lecture YouTube (`/watch`), pont MAIN world vers `#movie_player`, repli `<video>` |
 

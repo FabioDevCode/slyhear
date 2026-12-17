@@ -1,5 +1,15 @@
 /* Popup — thème sombre type YouTube Music. */
 
+/* Police « Medula One » auto-hébergée (subset latin, licence SIL OFL — voir
+   assets/fonts/OFL.txt), servie depuis l'extension : aucun chargement distant. */
+@font-face {
+  font-family: "Medula One";
+  src: url("../assets/fonts/medula-one-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
   margin: 0;
   background: #0f0f0f;

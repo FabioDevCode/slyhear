@@ -79,26 +79,6 @@ function findIndexByVideoId(videoId) {
   return tracks.findIndex((track) => track.videoId === videoId);
 }
 
-// Police « Medula One » pour le titre du header : injection de <link> dans
-// le <head> de la page (preconnect + stylesheet). Un @import distant dans
-// content.css est bloqué en MV3 pour les CSS de content scripts ; les <link>
-// sont la voie supportée. Idempotent : ne s'injecte qu'une seule fois.
-function ensureBrandFont() {
-  if (document.getElementById('yta-font-medula-one')) return;
-  const preconnectApi = document.createElement('link');
-  preconnectApi.rel = 'preconnect';
-  preconnectApi.href = 'https://fonts.googleapis.com';
-  const preconnectStatic = document.createElement('link');
-  preconnectStatic.rel = 'preconnect';
-  preconnectStatic.href = 'https://fonts.gstatic.com';
-  preconnectStatic.crossOrigin = 'anonymous';
-  const stylesheet = document.createElement('link');
-  stylesheet.id = 'yta-font-medula-one';
-  stylesheet.rel = 'stylesheet';
-  stylesheet.href = 'https://fonts.googleapis.com/css2?family=Medula+One&display=swap';
-  document.head.append(preconnectApi, preconnectStatic, stylesheet);
-}
-
 function buildOverlay() {
   const overlay = document.createElement('div');
   overlay.id = OVERLAY_ID;
@@ -237,7 +217,6 @@ function setLibraryView(open) {
 function ensureOverlay() {
   let overlay = getOverlay();
   if (!overlay) {
-    ensureBrandFont();
     overlay = buildOverlay();
     overlay.querySelector('.yta-overlay-close').addEventListener('click', () => {
       setOverlayOpen(false);
