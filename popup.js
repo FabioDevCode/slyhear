@@ -32,6 +32,11 @@ function toggleSubtextFor(state) {
 
 // JAMAIS textContent sur le bouton toggle : cela écraserait le SVG Slyhear.
 // L'état s'applique via la classe « active » + aria-label/title de l'action.
+// La section « Enregistrer cette vidéo » (bouton, sous-texte, feedback) suit
+// l'état RÉEL de l'overlay : masquée (attribut hidden natif) tant qu'il est
+// ouvert, visible sinon.
+const saveSection = saveButton.closest('.action');
+
 function setToggleState({ enabled, open, subtext }) {
   toggleButton.disabled = !enabled;
   toggleButton.classList.toggle('active', Boolean(open));
@@ -39,6 +44,8 @@ function setToggleState({ enabled, open, subtext }) {
   toggleButton.setAttribute('aria-label', label);
   toggleButton.title = label;
   toggleSubtext.textContent = subtext;
+  saveSection.hidden = Boolean(open);
+  saveFeedback.hidden = Boolean(open) || saveFeedback.textContent === '';
 }
 
 function setSaveState({ enabled, subtext }) {
