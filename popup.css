@@ -133,3 +133,11 @@ body {
   height: 100px;
   width: 100px;
 }
+
+/* Itération 6 : l'attribut hidden doit toujours masquer. La règle
+   .action { display: flex } battait le display: none implicite de
+   l'attribut hidden : la section « Enregistrer cette vidéo » restait
+   visible alors que le JS la masquait correctement. */
+[hidden] {
+  display: none !important;
+}
