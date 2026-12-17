@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Slyhear",
   "description": "YouTube en lecteur audio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "permissions": ["storage"],
   "host_permissions": [
     "https://www.youtube.com/*",
@@ -44,7 +44,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["content/modules/*.js", "icons/*.png"],
+      "resources": ["content/modules/*.js", "icons/*.png", "assets/fonts/*.woff2"],
       "matches": ["*://*.youtube.com/*"]
     }
   ]
