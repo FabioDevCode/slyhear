@@ -1010,7 +1010,8 @@
   gap: 16px;
   overflow-y: auto;
   overflow-x: hidden;
-  min-height: max-content;
+  flex: 1;
+  min-height: 0;
   align-content: start;
   scrollbar-width: thin;
   scrollbar-color: #3d3d3d transparent;
