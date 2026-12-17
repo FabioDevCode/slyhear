@@ -983,8 +983,6 @@
   flex-direction: column;
   min-height: 0;
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
   padding: 16px 32px 24px;
   box-sizing: border-box;
 }
@@ -997,19 +995,21 @@
   line-height: 1.6;
 }
 
-/* Grille 3 colonnes, scroll interne uniquement (jamais de scroll de page :
-   l'overlay est en fixed et la page en no-scroll). Points de rupture :
-   900 px = 3 cartes d'environ 280 px restent lisibles (miniature carrée
-   + deux lignes de texte) ; 560 px = 2 cartes deviennent trop étroites
-   pour un titre tronqué correct, on passe à 1 colonne. */
+/* Grille fluide (max 3 colonnes), scroll interne uniquement (jamais de
+   scroll de page : l'overlay est en fixed inset 0). Aucune media query :
+   la grille s'adapte en continu via auto-fill/minmax — 3 colonnes tant
+   que la place suffit, puis 2, puis 1. Largeur minimale 300 px : une
+   carte reste lisible (miniature 44 px + titre + chaîne + deux actions
+   de 32 px) et un overlay plein écran de 968 px+ affiche 3 colonnes. */
 .yta-library-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
   overflow-y: auto;
+  overflow-x: hidden;
   min-height: 0;
   align-content: start;
   scrollbar-width: thin;
@@ -1035,18 +1035,6 @@
   background: #5a5a5a;
 }
 
-@media (max-width: 900px) {
-  .yta-library-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 560px) {
-  .yta-library-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Carte bibliothèque : duplication des règles de la piste de playlist
    (`.yta-track*`) pour un rendu identique aujourd'hui, mais chaque jeu de
    classes vit sa vie : une évolution du design de la playlist n'affecte
@@ -1063,6 +1051,8 @@
   cursor: default;
   border: 1px solid transparent;
   transition: all 250ms ease-in-out;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .yta-lib-card:hover {
