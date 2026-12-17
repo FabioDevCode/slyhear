@@ -21,11 +21,14 @@
   const VALID_ORIGIN = /^https:\/\/([a-z0-9-]+\.)?youtube\.com$/;
   const POLL_MS = 250;
   const PROGRESS_MS = 1000;
+  const QUALITY_RETRY_MAX = 12;
+  const QUALITY_RETRY_MS = 500;
 
   let api = null;
   let lastVideoId = null;
   let lastState = null;
   let lastProgressAt = 0;
+  let qualityTimer = null;
 
   function post(message) {
     try {
@@ -68,6 +71,55 @@
     return { videoId, state, currentTime, duration };
   }
 
+  // Qualité vidéo minimale systématique (AGENTS.md) : l'image n'est jamais
+  // affichée, on force la plus petite qualité disponible après chaque
+  // chargement de piste. Le niveau le plus bas est pris DYNAMIQUEMENT comme
+  // dernier élément de getAvailableQualityLevels() (souvent 'tiny'/144p,
+  // mais certaines vidéos ne l'offrent pas — jamais codé en dur). L'audio
+  // est un flux DASH indépendant : son débit n'est pas affecté.
+  function scheduleMinQuality() {
+    if (qualityTimer) {
+      clearTimeout(qualityTimer);
+      qualityTimer = null;
+    }
+    let attempts = 0;
+    const attempt = () => {
+      qualityTimer = null;
+      // Repli sans #movie_player (pilotage direct du <video>) : aucun
+      // contrôle de qualité possible via l'API interne, on n'y touche pas.
+      if (!api || typeof api.getAvailableQualityLevels !== 'function') return;
+      let levels = null;
+      try {
+        levels = api.getAvailableQualityLevels();
+      } catch {
+        levels = null;
+      }
+      // Timing YouTube : niveaux pas encore annoncés → court retry borné
+      // (pas de boucle agressive), les changements d'état relanceront aussi.
+      if (!Array.isArray(levels) || levels.length === 0) {
+        if (attempts < QUALITY_RETRY_MAX) {
+          attempts += 1;
+          qualityTimer = setTimeout(attempt, QUALITY_RETRY_MS);
+        }
+        return;
+      }
+      const target = levels[levels.length - 1];
+      let current = null;
+      try {
+        current = typeof api.getPlaybackQuality === 'function' ? api.getPlaybackQuality() : null;
+      } catch {
+        current = null;
+      }
+      if (current === target) return;
+      try {
+        if (typeof api.setPlaybackQuality === 'function') api.setPlaybackQuality(target);
+      } catch {
+        /* qualité non appliquable : ignore */
+      }
+    };
+    attempt();
+  }
+
   const COMMANDS = {
     playVideo: () => call('playVideo'),
     pauseVideo: () => call('pauseVideo'),
@@ -76,8 +128,16 @@
     getDuration: () => call('getDuration'),
     getPlayerState: () => call('getPlayerState'),
     setVolume: (args) => call('setVolume', [Math.min(100, Math.max(0, Number(args[0]) || 0))]),
-    loadVideoById: (args) => call('loadVideoById', [String(args[0] || '')]),
-    cueVideoById: (args) => call('cueVideoById', [String(args[0] || '')])
+    loadVideoById: (args) => {
+      const r = call('loadVideoById', [String(args[0] || '')]);
+      scheduleMinQuality();
+      return r;
+    },
+    cueVideoById: (args) => {
+      const r = call('cueVideoById', [String(args[0] || '')]);
+      scheduleMinQuality();
+      return r;
+    }
   };
 
   window.addEventListener('message', (event) => {
@@ -111,6 +171,14 @@
     const changed = snap.videoId !== lastVideoId || snap.state !== lastState;
     lastVideoId = snap.videoId;
     lastState = snap.state;
+    if (changed) {
+      // Changement de piste (load/cue, suivant/précédent, fin, boucle,
+      // aléatoire, sélection directe) ou transition d'état : re-vérifie la
+      // qualité et re-force si YouTube est repassé en adaptatif. Un seul
+      // essai par transition (retries bornés si niveaux pas prêts) : pas de
+      // boucle agressive, les ticks de progression ne déclenchent rien.
+      scheduleMinQuality();
+    }
     if (!changed) {
       if (snap.state !== 1 && snap.state !== 3) return;
       const now = Date.now();
@@ -134,6 +202,9 @@
       if (!api) return;
       lastVideoId = null;
       lastState = null;
+      // Premier chargement de l'iframe (repli « reload src ») : le pont
+      // vient de trouver le player interne, force la qualité minimale.
+      scheduleMinQuality();
       const snap = snapshot();
       if (snap.videoId !== null) {
         lastVideoId = snap.videoId;
