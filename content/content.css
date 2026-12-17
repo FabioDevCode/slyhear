@@ -817,6 +817,30 @@
     width: 16px;
     height: 16px;
   }
+
+  .yta-lib-thumbnail {
+    width: 48px;
+  }
+
+  .yta-lib-delete {
+    width: 28px;
+    height: 28px;
+  }
+
+  .yta-lib-delete svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .yta-lib-action {
+    width: 28px;
+    height: 28px;
+  }
+
+  .yta-lib-action svg {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1023,43 +1047,160 @@
   }
 }
 
-/* Carte bibliothèque : même design que la playlist (miniature carrée,
-   titre, chaîne, durée), empilée en colonne, NON cliquable (pas de
-   curseur main). */
+/* Carte bibliothèque : duplication des règles de la piste de playlist
+   (`.yta-track*`) pour un rendu identique aujourd'hui, mais chaque jeu de
+   classes vit sa vie : une évolution du design de la playlist n'affecte
+   plus la bibliothèque, et inversement. Seule différence : les cartes ne
+   sont pas cliquables pour la lecture (curseur par défaut, pas de
+   surlignage d'état courant). */
 .yta-lib-card {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #1a1a1a;
   cursor: default;
+  border: 1px solid transparent;
+  transition: all 250ms ease-in-out;
+}
+
+.yta-lib-card:hover {
+  background: #272727;
 }
 
 .yta-lib-thumbnail {
-  display: block;
-  width: 100%;
+  width: 44px;
+  border-radius: 4px;
   aspect-ratio: 1;
-  border-radius: 8px;
   object-fit: cover;
+  flex-shrink: 0;
 }
 
-.yta-lib-footer {
+.yta-lib-meta {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.yta-lib-title {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yta-lib-channel {
+  margin: 0;
+  font-size: 12px;
+  color: #aaaaaa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .yta-lib-duration {
-  display: inline-block;
+  display: none;
   font-size: 12px;
   color: #aaaaaa;
   flex-shrink: 0;
 }
 
-.yta-lib-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* Poubelle bibliothèque : duplication de `.yta-track-delete`. */
+.yta-lib-delete {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid #3d3d3d;
+  border-radius: 50%;
+  background: transparent;
+  color: #aaaaaa;
+  cursor: pointer;
+}
+
+.yta-lib-delete svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.yta-lib-delete:hover {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-lib-delete:active:not(:disabled) {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-lib-delete:focus-visible {
+  outline: 2px solid #ff0033;
+  outline-offset: 2px;
+}
+
+.yta-lib-delete-confirm {
+  background: #ff0033;
+  border-color: #ff0033;
+  color: #ffffff;
+}
+
+.yta-lib-delete-confirm:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.yta-lib-delete-confirm:active:not(:disabled) {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+/* Bouton « + » bibliothèque : duplication de `.yta-track-action`. */
+.yta-lib-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid #3d3d3d;
+  border-radius: 50%;
+  background: transparent;
+  color: #aaaaaa;
+  cursor: pointer;
+}
+
+.yta-lib-action svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.yta-lib-action:hover {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-lib-action:active:not(:disabled) {
+  border-color: #ff0033;
+  color: #ff0033;
+}
+
+.yta-lib-action:focus-visible {
+  outline: 2px solid #ff0033;
+  outline-offset: 2px;
 }
 
 /* En vue bibliothèque sur grand écran, la grille occupe toute la largeur
