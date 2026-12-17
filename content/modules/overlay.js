@@ -631,7 +631,7 @@ function requestDelete(videoId, button, inLibrary = false) {
     confirmDeleteReset();
     confirmDeleteVideoId = videoId;
     confirmDeleteInLibrary = inLibrary;
-    button.classList.add('yta-track-delete-confirm');
+    button.classList.add(inLibrary ? 'yta-lib-delete-confirm' : 'yta-track-delete-confirm');
     button.textContent = '';
     button.append(icon('close'));
     button.title = 'Confirmer la suppression';
@@ -811,7 +811,7 @@ function renderLibrary() {
 
   libraryTracks.forEach((track) => {
     const item = document.createElement('li');
-    item.className = 'yta-track yta-lib-card';
+    item.className = 'yta-lib-card';
 
     const thumbnail = document.createElement('img');
     thumbnail.className = 'yta-lib-thumbnail';
@@ -820,28 +820,25 @@ function renderLibrary() {
     thumbnail.src = `https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`;
 
     const meta = document.createElement('div');
-    meta.className = 'yta-track-meta';
+    meta.className = 'yta-lib-meta';
     const title = document.createElement('p');
-    title.className = 'yta-track-title';
+    title.className = 'yta-lib-title';
     title.textContent = track.title || track.videoId;
     const channel = document.createElement('p');
-    channel.className = 'yta-track-channel';
+    channel.className = 'yta-lib-channel';
     channel.textContent = track.channel || '';
     meta.append(title, channel);
-
-    const footer = document.createElement('div');
-    footer.className = 'yta-lib-footer';
 
     const duration = document.createElement('span');
     duration.className = 'yta-lib-duration';
     duration.textContent = formatTime(track.durationSec);
 
-    const actions = document.createElement('div');
-    actions.className = 'yta-lib-actions';
-
+    // Bouton « + » (retour en liste active) à GAUCHE de la poubelle
+    // (suppression définitive, confirmation deux clics), comme « archiver »
+    // est à gauche de la poubelle dans la playlist.
     const plus = document.createElement('button');
     plus.type = 'button';
-    plus.className = 'yta-track-action yta-lib-restore';
+    plus.className = 'yta-lib-action yta-lib-restore';
     plus.append(icon('plus'));
     plus.title = 'Remettre dans la liste active';
     plus.addEventListener('click', () => {
@@ -850,16 +847,14 @@ function renderLibrary() {
 
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'yta-track-delete';
+    remove.className = 'yta-lib-delete';
     remove.append(icon('trash'));
     remove.title = 'Supprimer définitivement';
     remove.addEventListener('click', () => {
       requestDelete(track.videoId, remove, true);
     });
 
-    actions.append(plus, remove);
-    footer.append(duration, actions);
-    item.append(thumbnail, meta, footer);
+    item.append(thumbnail, meta, duration, plus, remove);
     grid.append(item);
   });
 }
